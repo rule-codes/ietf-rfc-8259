@@ -43,8 +43,7 @@ let package = Package(
             url: "https://github.com/rule-codes/text",
             branch: "main"
         ),
-        .package(url: "https://github.com/rule-codes/buffer", branch: "main"),
-        .package(url: "https://github.com/rule-codes/buffer-linear", branch: "main"),
+        .package(url: "https://github.com/rule-codes/buffer", branch: "main", traits: ["Linear"]),
         .package(url: "https://github.com/rule-codes/index", branch: "main"),
         .package(
             url: "https://github.com/rule-codes/storage",
@@ -58,10 +57,7 @@ let package = Package(
             name: "RFC 8259",
             dependencies: [
                 .product(name: "IETF RFC", package: "ietf-rfc"),
-                .product(
-                    name: "Standard Library Extensions",
-                    package: "standard-library-extensions"
-                ),
+                .product(name: "Standard Library Extensions", package: "standard-library-extensions"),
                 .product(name: "Parser", package: "parser"),
                 .product(name: "Lexer", package: "lexer"),
                 .product(name: "Binary", package: "binary"),
@@ -70,8 +66,7 @@ let package = Package(
                 .product(name: "Text", package: "text"),
                 .product(name: "Array Small Primitive", package: "array"),
                 .product(name: "Buffer", package: "buffer"),
-                .product(name: "Buffer Linear", package: "buffer-linear"),
-                .product(name: "Buffer Linear Primitive", package: "buffer-linear"),
+                .product(name: "Buffer Linear", package: "buffer"),
                 .product(name: "Index", package: "index"),
                 .product(name: "Storage", package: "storage"),
                 .product(name: "Memory Allocator", package: "memory"),

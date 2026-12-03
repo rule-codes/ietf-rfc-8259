@@ -2,7 +2,6 @@
 public import Array_Small_Primitive
 import Buffer
 public import Buffer_Linear
-public import Buffer_Linear_Primitive
 public import Byte
 public import Index
 public import Memory_Allocator
