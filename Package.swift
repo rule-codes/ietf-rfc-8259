@@ -51,11 +51,7 @@ let package = Package(
             branch: "main",
             traits: ["Generational", "Memory"]
         ),
-        .package(
-            url: "https://github.com/rule-codes/memory-allocation",
-            branch: "main",
-            traits: ["MemorySmall", "MemoryAllocatorArena", "MemoryInline"]
-        ),
+        .package(url: "https://github.com/rule-codes/memory", branch: "main", traits: ["MemorySmall", "MemoryAllocatorArena", "MemoryInline"]),
     ],
     targets: [
         .target(
@@ -78,8 +74,8 @@ let package = Package(
                 .product(name: "Buffer Linear Primitive", package: "buffer-linear"),
                 .product(name: "Index", package: "index"),
                 .product(name: "Storage", package: "storage"),
-                .product(name: "Memory Allocator", package: "memory-allocation"),
-                .product(name: "Memory Small", package: "memory-allocation"),
+                .product(name: "Memory Allocator", package: "memory"),
+                .product(name: "Memory Small", package: "memory"),
             ]
         ),
         .testTarget(
