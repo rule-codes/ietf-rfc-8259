@@ -11,7 +11,7 @@ let package = Package(
         .visionOS(.v27),
     ],
     products: [
-        .library(name: "RFC 8259", targets: ["RFC 8259"])
+        .library(name: "IETF RFC 8259", targets: ["IETF RFC 8259"])
     ],
     dependencies: [
         .package(url: "https://github.com/rule-codes/ietf-rfc", branch: "main"),
@@ -45,6 +45,7 @@ let package = Package(
         ),
         .package(url: "https://github.com/rule-codes/buffer", branch: "main", traits: ["Linear"]),
         .package(url: "https://github.com/rule-codes/index", branch: "main"),
+        .package(url: "https://github.com/rule-codes/ordinal", branch: "main"),
         .package(
             url: "https://github.com/rule-codes/storage",
             branch: "main",
@@ -54,7 +55,7 @@ let package = Package(
     ],
     targets: [
         .target(
-            name: "RFC 8259",
+            name: "IETF RFC 8259",
             dependencies: [
                 .product(name: "IETF RFC", package: "ietf-rfc"),
                 .product(name: "Standard Library Extensions", package: "standard-library-extensions"),
@@ -68,15 +69,16 @@ let package = Package(
                 .product(name: "Buffer", package: "buffer"),
                 .product(name: "Buffer Linear", package: "buffer"),
                 .product(name: "Index", package: "index"),
+                .product(name: "Ordinal", package: "ordinal"),
                 .product(name: "Storage", package: "storage"),
                 .product(name: "Memory Allocator", package: "memory"),
                 .product(name: "Memory Small", package: "memory"),
             ]
         ),
         .testTarget(
-            name: "RFC 8259 Tests",
+            name: "IETF RFC 8259 Tests",
             dependencies: [
-                .target(name: "RFC 8259")
+                .target(name: "IETF RFC 8259")
             ]
         ),
     ],

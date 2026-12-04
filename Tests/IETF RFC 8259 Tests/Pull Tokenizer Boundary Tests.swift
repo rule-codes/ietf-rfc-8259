@@ -2,7 +2,7 @@ import Byte
 import Lexer
 import Testing
 
-@testable import RFC_8259
+@testable import IETF_RFC_8259
 
 private func drive(_ span: borrowing Swift::Span<Byte>, limit: Int) -> Result<[String], IETF.RFC.`8259`.Error> {
     var scanner = Lexer.Scanner(span)
@@ -33,8 +33,13 @@ private func accepts(_ text: String) -> Bool {
     if case .success = tokens(text) { true } else { false }
 }
 
-@Suite
-struct `Pull tokenizer boundaries` {
+extension IETF.RFC.`8259`.Pull.Tokens {
+    @Suite struct Test {
+        @Suite struct `Edge Case` {}
+    }
+}
+
+extension IETF.RFC.`8259`.Pull.Tokens.Test.`Edge Case` {
     @Test(arguments: [#""a""#, #""\"\\\/\b\f\n\r\t""#, #""é😀""#, #""""#])
     func `valid strings are consumed`(_ text: String) {
         #expect(accepts(text), "\(text)")

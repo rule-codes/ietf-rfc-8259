@@ -83,7 +83,7 @@ extension IETF.RFC.`8259`.Number: CustomStringConvertible {
 
 extension IETF.RFC.`8259`.Number {
 
-    public init(_ value: Int) {
+    public init(_ value: some BinaryInteger) {
         let str = String(value)
         self.init(Int64(value), original: Original([Byte](utf8: str)))
     }
