@@ -69,7 +69,7 @@ extension IETF.RFC.`8259`.Value {
 
     @available(*, deprecated, message: "the position is an Ordinal: write value[Ordinal(UInt(index))]")
     @_disfavoredOverload
-    public subscript(_ index: Int) -> IETF.RFC.`8259`.Value? {
+    public subscript(_ index: some BinaryInteger) -> IETF.RFC.`8259`.Value? {
         guard let position = UInt(exactly: index) else { return nil }
         return self[Ordinal(position)]
     }

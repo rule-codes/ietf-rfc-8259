@@ -132,13 +132,10 @@ extension `IETF.RFC.8259 Tests`.Test.Unit {
     @Test
     func `Value subscript reads an array element at an ordinal position`() {
         let value: IETF.RFC.`8259`.Value = .array([.bool(true), .null])
-        let first: Ordinal = 0
-        let second: Ordinal = 1
-        let third: Ordinal = 2
-        #expect(value[first] == .bool(true))
-        #expect(value[second] == .null)
-        #expect(value[third] == nil)
-        #expect(IETF.RFC.`8259`.Value.null[first] == nil)
+        #expect(value[0] == .bool(true))
+        #expect(value[1] == .null)
+        #expect(value[2] == nil)
+        #expect(IETF.RFC.`8259`.Value.null[0] == nil)
     }
 
     @Test
