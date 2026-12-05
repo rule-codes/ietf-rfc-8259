@@ -64,12 +64,11 @@ let package = Package(
                 .product(name: "Array", package: "array"),
                 .product(name: "ASCII", package: "ascii"),
                 .product(name: "Text", package: "text"),
-                .product(name: "Array Small Primitive", package: "array"),
                 .product(name: "Buffer", package: "buffer"),
                 .product(name: "Buffer Linear", package: "buffer"),
                 .product(name: "Index", package: "index"),
                 .product(name: "Storage", package: "storage"),
-                .product(name: "Memory Allocator", package: "memory"),
+                .product(name: "Memory", package: "memory"),
                 .product(name: "Memory Small", package: "memory"),
             ]
         ),
