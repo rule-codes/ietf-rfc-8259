@@ -1,4 +1,4 @@
-import RFC_8259
+import IETF_RFC_8259
 import Testing
 
 enum `IETF.RFC.8259.Decode Tests` {}

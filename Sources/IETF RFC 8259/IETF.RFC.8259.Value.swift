@@ -1,3 +1,5 @@
+public import Ordinal
+
 extension IETF.RFC.`8259` {
 
     public enum Value: Sendable, Hashable {
@@ -55,13 +57,21 @@ extension IETF.RFC.`8259`.Value {
         object?[key]
     }
 
-    public subscript(_ index: Int) -> IETF.RFC.`8259`.Value? {
+    public subscript(_ position: Ordinal) -> IETF.RFC.`8259`.Value? {
         guard let array = self.array,
+            let index = Int(exactly: position),
             array.indices.contains(index)
         else {
             return nil
         }
         return array[index]
+    }
+
+    @available(*, deprecated, message: "the position is an Ordinal: write value[Ordinal(UInt(index))]")
+    @_disfavoredOverload
+    public subscript(_ index: some BinaryInteger) -> IETF.RFC.`8259`.Value? {
+        guard let position = UInt(exactly: index) else { return nil }
+        return self[Ordinal(position)]
     }
 }
 
