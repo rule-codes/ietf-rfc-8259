@@ -32,7 +32,7 @@ extension IETF.RFC.`8259`.Number.Original {
 
             var heap: [Byte] = []
             heap.reserveCapacity(bytes.count)
-            bytes.indices.forEach { heap.append(bytes[$0]) }
+            for element in bytes.indices { heap.append(bytes[element]) }
             self.init(storage: .heap(heap))
         }
     }
