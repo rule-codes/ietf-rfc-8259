@@ -1,6 +1,6 @@
 # ietf-rfc-8259
 
-Use this package when you need JSON values as Swift data, want to read or write JSON text, or need a low-level tokenizer that checks JSON text against the RFC 8259 grammar as it scans. Start from `IETF.RFC.`8259`.Value` to build and inspect values, `IETF.RFC.`8259`.Decode.parse(_:)` to read text into a value, `IETF.RFC.`8259`.Encode.encode(_:options:)` to write one, and `IETF.RFC.`8259`.Pull.Tokens` to scan bytes. For `Codable`, streaming and newline-delimited JSON, use swift-json, which reads and writes text through this package.
+Use this package when you need JSON values as Swift data, want to read or write JSON text, or need a low-level tokenizer that checks JSON text against the RFC 8259 grammar as it scans. Start from `IETF.RFC.`8259`.Value` to build and inspect values, `IETF.RFC.`8259`.Decode.parse(_:)` to read text into a value, `IETF.RFC.`8259`.Encode.encode(_:options:)` to write one, and `IETF.RFC.`8259`.Pull.Tokens` to scan bytes. For `Codable`, streaming and newline-delimited JSON, use json, which reads and writes text through this package.
 
 ## Laws
 
