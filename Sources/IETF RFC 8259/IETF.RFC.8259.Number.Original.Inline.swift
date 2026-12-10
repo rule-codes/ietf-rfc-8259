@@ -153,3 +153,39 @@ extension IETF.RFC.`8259`.Number.Original.Inline {
         }
     }
 }
+
+extension IETF.RFC.`8259`.Number.Original.Inline {
+    @usableFromInline
+    internal init() {}
+
+    @usableFromInline
+    internal mutating func append(_ byte: Byte) {
+        precondition(count < 23, "Inline can hold at most 23 bytes")
+        switch count {
+        case 0: b0 = byte
+        case 1: b1 = byte
+        case 2: b2 = byte
+        case 3: b3 = byte
+        case 4: b4 = byte
+        case 5: b5 = byte
+        case 6: b6 = byte
+        case 7: b7 = byte
+        case 8: b8 = byte
+        case 9: b9 = byte
+        case 10: b10 = byte
+        case 11: b11 = byte
+        case 12: b12 = byte
+        case 13: b13 = byte
+        case 14: b14 = byte
+        case 15: b15 = byte
+        case 16: b16 = byte
+        case 17: b17 = byte
+        case 18: b18 = byte
+        case 19: b19 = byte
+        case 20: b20 = byte
+        case 21: b21 = byte
+        default: b22 = byte
+        }
+        count += 1
+    }
+}

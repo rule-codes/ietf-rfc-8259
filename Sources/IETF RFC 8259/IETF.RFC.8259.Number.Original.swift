@@ -16,12 +16,24 @@ extension IETF.RFC.`8259`.Number {
 extension IETF.RFC.`8259`.Number.Original {
 
     public init<Bytes: Swift::Collection>(_ bytes: Bytes) where Bytes.Element == Byte {
-        let array = Swift::Array(bytes)
-        if array.count <= 23 {
-            self.init(storage: .inline(Inline(array)))
-        } else {
-            self.init(storage: .heap(array))
+        guard bytes.count <= 23 else {
+            self.init(storage: .heap(Swift::Array(bytes)))
+            return
         }
+        var inline = Inline()
+        for byte in bytes { inline.append(byte) }
+        self.init(storage: .inline(inline))
+    }
+
+    public init(utf8 text: Swift::String) {
+        let utf8 = text.utf8
+        guard utf8.count <= 23 else {
+            self.init(storage: .heap(utf8.map(Byte.init(bitPattern:))))
+            return
+        }
+        var inline = Inline()
+        for unit in utf8 { inline.append(Byte(bitPattern: unit)) }
+        self.init(storage: .inline(inline))
     }
 
     @inlinable

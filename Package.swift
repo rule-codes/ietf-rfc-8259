@@ -43,15 +43,7 @@ let package = Package(
             url: "https://github.com/rule-codes/text",
             branch: "main"
         ),
-        .package(url: "https://github.com/rule-codes/buffer", branch: "main", traits: ["Linear"]),
-        .package(url: "https://github.com/rule-codes/index", branch: "main"),
         .package(url: "https://github.com/rule-codes/ordinal", branch: "main"),
-        .package(
-            url: "https://github.com/rule-codes/storage",
-            branch: "main",
-            traits: ["Generational", "Memory"]
-        ),
-        .package(url: "https://github.com/rule-codes/memory", branch: "main", traits: ["MemorySmall", "MemoryAllocatorArena", "MemoryInline"]),
     ],
     targets: [
         .target(
@@ -65,13 +57,7 @@ let package = Package(
                 .product(name: "Array", package: "array"),
                 .product(name: "ASCII", package: "ascii"),
                 .product(name: "Text", package: "text"),
-                .product(name: "Buffer", package: "buffer"),
-                .product(name: "Buffer Linear", package: "buffer"),
-                .product(name: "Index", package: "index"),
                 .product(name: "Ordinal", package: "ordinal"),
-                .product(name: "Storage", package: "storage"),
-                .product(name: "Memory", package: "memory"),
-                .product(name: "Memory Small", package: "memory"),
             ]
         ),
         .testTarget(

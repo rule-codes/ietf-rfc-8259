@@ -85,11 +85,11 @@ extension IETF.RFC.`8259`.Number {
 
     public init(_ value: some BinaryInteger) {
         let str = String(value)
-        self.init(Int64(value), original: Original([Byte](utf8: str)))
+        self.init(Int64(value), original: Original(utf8: str))
     }
 
     public init(_ value: Double) {
         let str = String(value)
-        self.init(value, original: Original([Byte](utf8: str)))
+        self.init(value, original: Original(utf8: str))
     }
 }
