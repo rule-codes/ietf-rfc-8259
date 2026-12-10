@@ -15,7 +15,7 @@ extension IETF.RFC.`8259`.Encode {
         @inlinable
         public init(options: Options) {
             self.options = options
-            self.indent = Swift.Array(options.indent.utf8)
+            self.indent = options.prettyPrint ? Swift.Array(options.indent.utf8) : []
             self.depth = 0
         }
     }
@@ -70,7 +70,8 @@ extension IETF.RFC.`8259`.Encode.Encoder {
 
         case .number(let n):
 
-            buffer.append(contentsOf: n.original.bytes.lazy.map(\.underlying))
+            let original = n.original
+            for index in original.indices { buffer.append(original[index].underlying) }
 
         case .string(let s):
             encodeString(s, into: &buffer)

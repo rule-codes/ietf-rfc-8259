@@ -1,14 +1,4 @@
-@_spi(Unsafe) public import Array
-import Buffer
-public import Buffer_Linear
 public import Byte
-public import Index
-public import Memory
-public import Memory_Small
-public import Storage
-
-@usableFromInline
-typealias SmallByteArray = Array<Byte>.Small<24>
 
 extension Lexer.Pull.Stream where Tokens == IETF.RFC.`8259`.Pull.Tokens {
 
@@ -42,9 +32,44 @@ package func _lexString(
 ) throws(IETF.RFC.`8259`.Error) -> String {
     let startCursor = scanner.position
     scanner.advance()
+    let contentCursor = scanner.position
+    var plain = false
+
+    while let byte: Byte = scanner.peek() {
+        guard byte.underlying < 0x80 else {
+            scanner.advance()
+            continue
+        }
+        let code = ASCII.Code(unchecked: byte)
+        if code == .quotationMark {
+            plain = true
+            break
+        }
+        if code == .reverseSlant { break }
+        if byte.underlying < 0x20 {
+            throw .invalidString(
+                at: _position(at: scanner.position, scanner: scanner),
+                reason: .controlCharacter(code)
+            )
+        }
+        scanner.advance()
+    }
+    if plain {
+        let string = _lexText(scanner.extract(from: contentCursor, to: scanner.position))
+        scanner.advance()
+        return string
+    }
 
     scratch.removeAll(keepingCapacity: true)
     var isASCII = true
+    do {
+        let prefix = scanner.extract(from: contentCursor, to: scanner.position)
+        for index in prefix.indices {
+            let value = prefix[index].underlying
+            if value > 0x7F { isASCII = false }
+            scratch.append(value)
+        }
+    }
 
     while let byte: Byte = scanner.peek() {
         guard byte.underlying < 0x80 else {
@@ -234,10 +259,9 @@ package func _lexNumber(
     scanner: inout Lexer.Scanner
 ) throws(IETF.RFC.`8259`.Error) -> IETF.RFC.`8259`.Number {
     let startCursor = scanner.position
-    var bytes = SmallByteArray(store: .init(minimumCapacity: Index<Byte>.Count(24)))
 
     if let b = scanner.peek().map(ASCII.Code.init(unchecked:)), b == .hyphen {
-        bytes.append(scanner.consume())
+        scanner.advance()
     }
 
     guard let firstDigit = scanner.peek().map(ASCII.Code.init(unchecked:)), firstDigit.isDigit else {
@@ -247,7 +271,7 @@ package func _lexNumber(
         )
     }
     if firstDigit == .`0` {
-        bytes.append(scanner.consume())
+        scanner.advance()
         if let next = scanner.peek().map(ASCII.Code.init(unchecked:)), next.isDigit {
             throw .invalidNumber(
                 at: _position(at: startCursor, scanner: scanner),
@@ -256,7 +280,7 @@ package func _lexNumber(
         }
     } else {
         while let code = scanner.peek().map(ASCII.Code.init(unchecked:)), code.isDigit {
-            bytes.append(scanner.consume())
+            scanner.advance()
         }
     }
 
@@ -264,7 +288,7 @@ package func _lexNumber(
 
     if let b = scanner.peek().map(ASCII.Code.init(unchecked:)), b == .period {
         isFloat = true
-        bytes.append(scanner.consume())
+        scanner.advance()
         guard let firstFracDigit = scanner.peek().map(ASCII.Code.init(unchecked:)), firstFracDigit.isDigit else {
             throw .invalidNumber(
                 at: _position(at: startCursor, scanner: scanner),
@@ -272,15 +296,15 @@ package func _lexNumber(
             )
         }
         while let code = scanner.peek().map(ASCII.Code.init(unchecked:)), code.isDigit {
-            bytes.append(scanner.consume())
+            scanner.advance()
         }
     }
 
     if let e = scanner.peek().map(ASCII.Code.init(unchecked:)), e == .e || e == .E {
         isFloat = true
-        bytes.append(scanner.consume())
+        scanner.advance()
         if let sign = scanner.peek().map(ASCII.Code.init(unchecked:)), sign == .plusSign || sign == .hyphen {
-            bytes.append(scanner.consume())
+            scanner.advance()
         }
         guard let firstExpDigit = scanner.peek().map(ASCII.Code.init(unchecked:)), firstExpDigit.isDigit else {
             throw .invalidNumber(
@@ -289,33 +313,60 @@ package func _lexNumber(
             )
         }
         while let code = scanner.peek().map(ASCII.Code.init(unchecked:)), code.isDigit {
-            bytes.append(scanner.consume())
+            scanner.advance()
         }
     }
 
-    let original = IETF.RFC.`8259`.Number.Original(bytes.span)
-    let numStr = original.string
+    let text = scanner.extract(from: startCursor, to: scanner.position)
+    let original = IETF.RFC.`8259`.Number.Original(text)
 
-    if isFloat {
-        guard let value = Double(numStr), value.isFinite else {
-            throw .invalidNumber(
-                at: _position(at: startCursor, scanner: scanner),
-                reason: .overflow
-            )
-        }
-        return IETF.RFC.`8259`.Number(value, original: original)
-    } else {
-        if let value = Int64(numStr) {
-            return IETF.RFC.`8259`.Number(value, original: original)
-        } else if let value = UInt64(numStr) {
-            return IETF.RFC.`8259`.Number(value, original: original)
-        } else if let value = Double(numStr), value.isFinite {
-            return IETF.RFC.`8259`.Number(value, original: original)
-        } else {
-            throw .invalidNumber(
-                at: _position(at: startCursor, scanner: scanner),
-                reason: .overflow
-            )
-        }
+    if !isFloat {
+        if let value = _lexInteger(text) { return IETF.RFC.`8259`.Number(value, original: original) }
+        if let value = _lexUnsigned(text) { return IETF.RFC.`8259`.Number(value, original: original) }
     }
+    guard let value = Double(_lexText(text)), value.isFinite else {
+        throw .invalidNumber(
+            at: _position(at: startCursor, scanner: scanner),
+            reason: .overflow
+        )
+    }
+    return IETF.RFC.`8259`.Number(value, original: original)
+}
+
+@inlinable
+package func _lexText(_ bytes: borrowing Swift.Span<Byte>) -> String {
+    bytes.withUnsafeBufferPointer { buffer in
+        unsafe buffer.withMemoryRebound(to: UInt8.self) { unsafe String(decoding: $0, as: UTF8.self) }
+    }
+}
+
+@inlinable
+package func _lexUnsigned(_ digits: borrowing Swift.Span<Byte>) -> UInt64? {
+    var value: UInt64 = 0
+    for index in digits.indices {
+        let byte = digits[index].underlying
+        guard byte >= 0x30, byte <= 0x39 else { return nil }
+        let (scaled, scaledOverflow) = value.multipliedReportingOverflow(by: 10)
+        let (sum, sumOverflow) = scaled.addingReportingOverflow(UInt64(byte - 0x30))
+        guard !scaledOverflow, !sumOverflow else { return nil }
+        value = sum
+    }
+    return value
+}
+
+@inlinable
+package func _lexInteger(_ text: borrowing Swift.Span<Byte>) -> Int64? {
+    guard !text.isEmpty else { return nil }
+    let negative = text[0].underlying == 0x2D
+    var value: Int64 = 0
+    for index in text.indices.dropFirst(negative ? 1 : 0) {
+        let byte = text[index].underlying
+        guard byte >= 0x30, byte <= 0x39 else { return nil }
+        let digit = Int64(byte - 0x30)
+        let (scaled, scaledOverflow) = value.multipliedReportingOverflow(by: 10)
+        let (sum, sumOverflow) = negative ? scaled.subtractingReportingOverflow(digit) : scaled.addingReportingOverflow(digit)
+        guard !scaledOverflow, !sumOverflow else { return nil }
+        value = sum
+    }
+    return value
 }

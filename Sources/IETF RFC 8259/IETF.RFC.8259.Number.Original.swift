@@ -47,7 +47,30 @@ extension IETF.RFC.`8259`.Number.Original {
         }
     }
 
+    @inlinable
+    public var count: Int {
+        switch storage {
+        case .inline(let inline): return Int(inline.count)
+        case .heap(let array): return array.count
+        }
+    }
+
+    @inlinable
+    public var indices: Range<Int> { 0..<count }
+
+    @inlinable
+    public subscript(index: Int) -> Byte {
+        switch storage {
+        case .inline(let inline): return inline[index]
+        case .heap(let array): return array[index]
+        }
+    }
+
     public var string: String {
-        String(decoding: bytes, as: UTF8.self)
+        let count = count
+        return String(unsafeUninitializedCapacity: count) { buffer in
+            for index in 0..<count { unsafe buffer[index] = self[index].underlying }
+            return count
+        }
     }
 }

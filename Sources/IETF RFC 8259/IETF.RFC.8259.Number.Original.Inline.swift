@@ -121,3 +121,35 @@ extension IETF.RFC.`8259`.Number.Original.Inline {
         return result
     }
 }
+
+extension IETF.RFC.`8259`.Number.Original.Inline {
+    @usableFromInline
+    internal subscript(index: Int) -> Byte {
+        precondition(index >= 0 && index < Int(count), "Inline index is outside its bytes")
+        switch index {
+        case 0: return b0
+        case 1: return b1
+        case 2: return b2
+        case 3: return b3
+        case 4: return b4
+        case 5: return b5
+        case 6: return b6
+        case 7: return b7
+        case 8: return b8
+        case 9: return b9
+        case 10: return b10
+        case 11: return b11
+        case 12: return b12
+        case 13: return b13
+        case 14: return b14
+        case 15: return b15
+        case 16: return b16
+        case 17: return b17
+        case 18: return b18
+        case 19: return b19
+        case 20: return b20
+        case 21: return b21
+        default: return b22
+        }
+    }
+}

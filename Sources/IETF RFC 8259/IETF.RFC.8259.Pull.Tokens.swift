@@ -13,9 +13,7 @@ extension IETF.RFC.`8259`.Pull.Tokens {
 extension IETF.RFC.`8259`.Pull.Tokens {
     @inlinable
     public static func initial() -> [UInt8] {
-        var scratch: [UInt8] = []
-        scratch.reserveCapacity(64)
-        return scratch
+        []
     }
 
     @inlinable
