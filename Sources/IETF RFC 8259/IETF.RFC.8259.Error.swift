@@ -2,7 +2,7 @@ public import Byte
 
 extension IETF.RFC.`8259` {
 
-    public enum Error: Swift::Error, Sendable, Equatable {
+    @frozen public enum Error: Swift::Error, Sendable, Equatable {
 
         case unexpectedToken(at: Position, found: Token.Kind, expected: Expected)
 

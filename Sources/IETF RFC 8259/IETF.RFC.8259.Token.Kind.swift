@@ -2,7 +2,7 @@ public import ASCII
 
 extension IETF.RFC.`8259`.Token {
 
-    public enum Kind: Sendable, Hashable {
+    @frozen public enum Kind: Sendable, Hashable {
         case objectStart
         case objectEnd
         case arrayStart

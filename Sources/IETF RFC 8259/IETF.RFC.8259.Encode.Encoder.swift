@@ -2,7 +2,7 @@ public import ASCII
 
 extension IETF.RFC.`8259`.Encode {
 
-    public struct Encoder {
+    @frozen public struct Encoder {
         @usableFromInline
         let options: Options
 

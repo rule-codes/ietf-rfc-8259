@@ -1,7 +1,7 @@
 @_spi(Unsafe) public import Array
 
 extension IETF.RFC.`8259`.Pull {
-    public enum Tokens: Lexer::Lexer.Pull.Tokens {}
+    @frozen public enum Tokens: Lexer::Lexer.Pull.Tokens {}
 }
 
 extension IETF.RFC.`8259`.Pull.Tokens {

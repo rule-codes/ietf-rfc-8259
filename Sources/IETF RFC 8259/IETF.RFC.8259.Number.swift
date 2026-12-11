@@ -2,7 +2,7 @@ import Byte
 
 extension IETF.RFC.`8259` {
 
-    public struct Number: Sendable, Hashable {
+    @frozen public struct Number: Sendable, Hashable {
 
         public let parsed: Parsed
 

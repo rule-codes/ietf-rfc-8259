@@ -1,5 +1,5 @@
 extension IETF.RFC.`8259`.Object {
-    public struct Iterator: Swift::IteratorProtocol {
+    @frozen public struct Iterator: Swift::IteratorProtocol {
         @usableFromInline
         internal var base: IndexingIterator<[(key: String, value: IETF.RFC.`8259`.Value)]>
 

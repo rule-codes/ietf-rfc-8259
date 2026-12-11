@@ -1,6 +1,6 @@
 extension IETF.RFC.`8259` {
 
-    public enum Token: Sendable, Hashable {
+    @frozen public enum Token: Sendable, Hashable {
 
         case objectStart
 

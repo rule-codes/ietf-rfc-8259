@@ -2,7 +2,7 @@ public import ASCII
 
 extension IETF.RFC.`8259`.Error {
 
-    public enum String: Sendable, Hashable {
+    @frozen public enum String: Sendable, Hashable {
 
         case invalidEscape(ASCII.Code)
 

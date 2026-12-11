@@ -2,7 +2,7 @@ public import Ordinal
 
 extension IETF.RFC.`8259` {
 
-    public enum Value: Sendable, Hashable {
+    @frozen public enum Value: Sendable, Hashable {
 
         case null
 

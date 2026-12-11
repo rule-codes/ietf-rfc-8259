@@ -1,6 +1,6 @@
 extension IETF.RFC.`8259`.Error {
 
-    public enum Number: Sendable, Hashable {
+    @frozen public enum Number: Sendable, Hashable {
 
         case leadingZeros
 

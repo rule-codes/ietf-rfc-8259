@@ -2,7 +2,7 @@ public import Byte
 
 extension IETF.RFC.`8259`.Number {
 
-    public struct Original: Sendable, Hashable {
+    @frozen public struct Original: Sendable, Hashable {
         @usableFromInline
         internal let storage: Storage
 

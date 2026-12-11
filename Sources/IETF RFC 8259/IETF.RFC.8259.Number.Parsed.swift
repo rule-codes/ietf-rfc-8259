@@ -1,6 +1,6 @@
 extension IETF.RFC.`8259`.Number {
 
-    public enum Parsed: Sendable, Hashable {
+    @frozen public enum Parsed: Sendable, Hashable {
 
         case integer(Int64)
 

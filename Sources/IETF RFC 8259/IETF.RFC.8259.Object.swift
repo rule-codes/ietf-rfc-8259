@@ -1,6 +1,6 @@
 extension IETF.RFC.`8259` {
 
-    public struct Object: Sendable, Hashable {
+    @frozen public struct Object: Sendable, Hashable {
 
         @usableFromInline
         internal var _storage: [(key: String, value: Value)]
