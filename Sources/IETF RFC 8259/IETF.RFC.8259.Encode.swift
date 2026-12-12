@@ -7,7 +7,9 @@ extension IETF.RFC.`8259`.Encode.Error: CustomStringConvertible {
     public var description: String {
         switch self {
         case .depthExceeded(let maxDepth):
-            return "JSON encoding exceeded maximum depth of \(maxDepth)"
+            var text = "JSON encoding exceeded maximum depth of "
+            text += Swift::String(maxDepth)
+            return text
         }
     }
 }

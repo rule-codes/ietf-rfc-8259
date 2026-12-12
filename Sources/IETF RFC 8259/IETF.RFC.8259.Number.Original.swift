@@ -15,6 +15,7 @@ extension IETF.RFC.`8259`.Number {
 
 extension IETF.RFC.`8259`.Number.Original {
 
+    @inlinable
     public init<Bytes: Swift::Collection>(_ bytes: Bytes) where Bytes.Element == Byte {
         guard bytes.count <= 23 else {
             self.init(storage: .heap(Swift::Array(bytes)))
