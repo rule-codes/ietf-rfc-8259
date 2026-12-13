@@ -17,15 +17,6 @@ extension IETF.RFC.`8259`.Pull.Tokens {
     }
 
     @inlinable
-    public static func delta(for kind: Kind) -> Int {
-        switch kind {
-        case .objectStart, .arrayStart: return 1
-        case .objectEnd, .arrayEnd: return -1
-        default: return 0
-        }
-    }
-
-    @inlinable
     public static func skip(whitespace scanner: inout Lexer::Lexer.Scanner) {
         while let byte = scanner.peek() {
             switch byte.bitPattern {
@@ -41,7 +32,29 @@ extension IETF.RFC.`8259`.Pull.Tokens {
     @inlinable
     public static func next(
         scanner: inout Lexer::Lexer.Scanner,
-        depth: inout Int,
+        depth: inout Cardinal,
+        limit: Cardinal
+    ) throws(Error) -> Kind? {
+        var level = Int(clamping: depth)
+        defer { depth = Cardinal(UInt(clamping: level)) }
+        return try next(scanner: &scanner, level: &level, limit: Int(clamping: limit))
+    }
+
+    @inlinable
+    public static func skip(
+        value scanner: inout Lexer::Lexer.Scanner,
+        depth: inout Cardinal,
+        limit: Cardinal
+    ) throws(Error) {
+        var level = Int(clamping: depth)
+        defer { depth = Cardinal(UInt(clamping: level)) }
+        try skip(value: &scanner, level: &level, limit: Int(clamping: limit))
+    }
+
+    @usableFromInline
+    internal static func next(
+        scanner: inout Lexer::Lexer.Scanner,
+        level depth: inout Int,
         limit: Int
     ) throws(Error) -> Kind? {
         skip(whitespace: &scanner)
@@ -131,10 +144,10 @@ extension IETF.RFC.`8259`.Pull.Tokens {
         }
     }
 
-    @inlinable
-    public static func skip(
+    @usableFromInline
+    internal static func skip(
         value scanner: inout Lexer::Lexer.Scanner,
-        depth: inout Int,
+        level depth: inout Int,
         limit: Int
     ) throws(Error) {
         skip(whitespace: &scanner)

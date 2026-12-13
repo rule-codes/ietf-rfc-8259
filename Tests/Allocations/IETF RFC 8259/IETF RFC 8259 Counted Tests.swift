@@ -17,7 +17,7 @@
             }
             Self.record("IETF.RFC.`8259`.Encode.Encoder.encode(_:into:)", expected: 0) {
                 buffer.removeAll(keepingCapacity: true)
-                try? encoder.encode(value, into: &buffer)
+                do { try encoder.encode(value, into: &buffer) } catch {}
                 Benchmark.consume(buffer.count)
             }
             Self.record("IETF.RFC.`8259`.Object.init(dictionaryLiteral:)", expected: 1) {

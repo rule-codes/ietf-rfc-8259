@@ -4,9 +4,9 @@ import Testing
 
 @testable import IETF_RFC_8259
 
-private func drive(_ span: borrowing Swift::Span<Byte>, limit: Int) -> Result<[String], IETF.RFC.`8259`.Error> {
+private func drive(_ span: borrowing Swift::Span<Byte>, limit: Cardinal) -> Result<[String], IETF.RFC.`8259`.Error> {
     var scanner = Lexer.Scanner(span)
-    var depth = 0
+    var depth: Cardinal = 0
     var kinds: [String] = []
     do throws(IETF.RFC.`8259`.Error) {
         var steps = 0
@@ -24,7 +24,7 @@ private func drive(_ span: borrowing Swift::Span<Byte>, limit: Int) -> Result<[S
     }
 }
 
-private func tokens(_ text: String, limit: Int = 64) -> Result<[String], IETF.RFC.`8259`.Error> {
+private func tokens(_ text: String, limit: Cardinal = 64) -> Result<[String], IETF.RFC.`8259`.Error> {
     let bytes = Array(text.utf8).map(Byte.init(bitPattern:))
     return drive(bytes.span, limit: limit)
 }

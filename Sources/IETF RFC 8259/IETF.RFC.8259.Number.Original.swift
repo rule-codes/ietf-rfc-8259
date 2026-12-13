@@ -1,4 +1,5 @@
 public import Byte
+public import Ordinal
 
 extension IETF.RFC.`8259`.Number {
 
@@ -72,17 +73,25 @@ extension IETF.RFC.`8259`.Number.Original {
     public var indices: Range<Int> { 0..<count }
 
     @inlinable
-    public subscript(index: Int) -> Byte {
+    public subscript(index: Ordinal) -> Byte {
+        guard let offset = Int(exactly: index) else {
+            preconditionFailure("The position is past the end of the number's text")
+        }
+        return byte(at: offset)
+    }
+
+    @usableFromInline
+    internal func byte(at offset: Int) -> Byte {
         switch storage {
-        case .inline(let inline): return inline[index]
-        case .heap(let array): return array[index]
+        case .inline(let inline): return inline[offset]
+        case .heap(let array): return array[offset]
         }
     }
 
     public var string: String {
         let count = count
         return String(unsafeUninitializedCapacity: count) { buffer in
-            for index in 0..<count { unsafe buffer[index] = self[index].underlying }
+            for offset in 0..<count { unsafe buffer[offset] = byte(at: offset).underlying }
             return count
         }
     }

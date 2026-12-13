@@ -71,7 +71,7 @@ extension IETF.RFC.`8259`.Encode.Encoder {
         case .number(let n):
 
             let original = n.original
-            for index in original.indices { buffer.append(original[index].underlying) }
+            for offset in original.indices { buffer.append(original.byte(at: offset).underlying) }
 
         case .string(let s):
             encodeString(s, into: &buffer)
