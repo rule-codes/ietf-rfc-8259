@@ -218,17 +218,17 @@ extension IETF.RFC.`8259`.Pull.Tokens {
 
         let startCursor = scanner.position
         for expectedCode in expected {
-            guard let code = scanner.peek().map(ASCII.Code.init(unchecked:)) else {
+            guard let byte: Byte = scanner.peek() else {
                 throw .unexpectedEndOfInput(
 
                     at: position(at: scanner.position, scanner: scanner),
                     expected: .value
                 )
             }
-            guard code == expectedCode else {
+            guard byte == expectedCode.byte else {
                 throw .unexpectedToken(
                     at: position(at: startCursor, scanner: scanner),
-                    found: .unknown(code.byte),
+                    found: .unknown(byte),
                     expected: .value
                 )
             }
@@ -260,14 +260,21 @@ extension IETF.RFC.`8259`.Pull.Tokens {
 
             case .reverseSlant:
                 scanner.advance()
-                guard let esc = scanner.peek().map(ASCII.Code.init(unchecked:)) else {
+                guard let escaped: Byte = scanner.peek() else {
 
                     throw .invalidString(
                         at: position(at: scanner.position, scanner: scanner),
                         reason: .unterminated
                     )
                 }
+                let esc = scanner.upcoming()
                 scanner.advance()
+                guard let esc else {
+                    throw .invalidString(
+                        at: position(at: scanner.position, scanner: scanner),
+                        reason: .invalidEscapeOctet(escaped)
+                    )
+                }
                 guard
                     esc == .u || esc == .quotationMark || esc == .reverseSlant || esc == .solidus
                         || esc == .b || esc == .f || esc == .n || esc == .r || esc == .t
@@ -279,7 +286,7 @@ extension IETF.RFC.`8259`.Pull.Tokens {
                 }
                 if esc == .u {
                     for _ in 0..<4 {
-                        guard let b = scanner.peek().map(ASCII.Code.init(unchecked:)), b.isHexDigit else {
+                        guard let b = scanner.upcoming(), b.isHexDigit else {
 
                             throw .invalidString(
                                 at: position(at: scanner.position, scanner: scanner),
@@ -289,13 +296,13 @@ extension IETF.RFC.`8259`.Pull.Tokens {
                         scanner.advance()
                     }
 
-                    if let next = scanner.peek().map(ASCII.Code.init(unchecked:)), next == .reverseSlant,
-                        let after = scanner.peek(at: .one).map(ASCII.Code.init(unchecked:)), after == .u
+                    if let next = scanner.upcoming(), next == .reverseSlant,
+                        let after = scanner.upcoming(at: .one), after == .u
                     {
                         scanner.advance()
                         scanner.advance()
                         for _ in 0..<4 {
-                            guard let b = scanner.peek().map(ASCII.Code.init(unchecked:)), b.isHexDigit else {
+                            guard let b = scanner.upcoming(), b.isHexDigit else {
 
                                 throw .invalidString(
                                     at: position(at: scanner.position, scanner: scanner),
@@ -334,11 +341,11 @@ extension IETF.RFC.`8259`.Pull.Tokens {
 
         let startCursor = scanner.position
 
-        if let b = scanner.peek().map(ASCII.Code.init(unchecked:)), b == .hyphen {
+        if let b = scanner.upcoming(), b == .hyphen {
             scanner.advance()
         }
 
-        guard let firstDigit = scanner.peek().map(ASCII.Code.init(unchecked:)), firstDigit.isDigit else {
+        guard let firstDigit = scanner.upcoming(), firstDigit.isDigit else {
             throw .invalidNumber(
                 at: position(at: startCursor, scanner: scanner),
                 reason: .missingDigits(context: "integer part")
@@ -346,43 +353,43 @@ extension IETF.RFC.`8259`.Pull.Tokens {
         }
         if firstDigit == .`0` {
             scanner.advance()
-            if let next = scanner.peek().map(ASCII.Code.init(unchecked:)), next.isDigit {
+            if let next = scanner.upcoming(), next.isDigit {
                 throw .invalidNumber(
                     at: position(at: startCursor, scanner: scanner),
                     reason: .leadingZeros
                 )
             }
         } else {
-            while let code = scanner.peek().map(ASCII.Code.init(unchecked:)), code.isDigit {
+            while let code = scanner.upcoming(), code.isDigit {
                 scanner.advance()
             }
         }
 
-        if let b = scanner.peek().map(ASCII.Code.init(unchecked:)), b == .period {
+        if let b = scanner.upcoming(), b == .period {
             scanner.advance()
-            guard let firstFracDigit = scanner.peek().map(ASCII.Code.init(unchecked:)), firstFracDigit.isDigit else {
+            guard let firstFracDigit = scanner.upcoming(), firstFracDigit.isDigit else {
                 throw .invalidNumber(
                     at: position(at: startCursor, scanner: scanner),
                     reason: .missingDigits(context: "fraction")
                 )
             }
-            while let code = scanner.peek().map(ASCII.Code.init(unchecked:)), code.isDigit {
+            while let code = scanner.upcoming(), code.isDigit {
                 scanner.advance()
             }
         }
 
-        if let e = scanner.peek().map(ASCII.Code.init(unchecked:)), e == .e || e == .E {
+        if let e = scanner.upcoming(), e == .e || e == .E {
             scanner.advance()
-            if let sign = scanner.peek().map(ASCII.Code.init(unchecked:)), sign == .plusSign || sign == .hyphen {
+            if let sign = scanner.upcoming(), sign == .plusSign || sign == .hyphen {
                 scanner.advance()
             }
-            guard let firstExpDigit = scanner.peek().map(ASCII.Code.init(unchecked:)), firstExpDigit.isDigit else {
+            guard let firstExpDigit = scanner.upcoming(), firstExpDigit.isDigit else {
                 throw .invalidNumber(
                     at: position(at: startCursor, scanner: scanner),
                     reason: .missingDigits(context: "exponent")
                 )
             }
-            while let code = scanner.peek().map(ASCII.Code.init(unchecked:)), code.isDigit {
+            while let code = scanner.upcoming(), code.isDigit {
                 scanner.advance()
             }
         }
@@ -396,7 +403,7 @@ extension IETF.RFC.`8259`.Pull.Tokens {
         depth: inout Int,
         limit: Int
     ) throws(Error) {
-        guard let opener = scanner.peek().map(ASCII.Code.init(unchecked:)) else {
+        guard let opener = scanner.upcoming() else {
             preconditionFailure("skipContainerBalanced is called with the scanner at the container opener")
         }
         let closer: ASCII.Code = opener == .leftBrace ? .rightBrace : .rightBracket
@@ -413,7 +420,7 @@ extension IETF.RFC.`8259`.Pull.Tokens {
 
         while balance > 0 {
             skip(whitespace: &scanner)
-            guard let code = scanner.peek().map(ASCII.Code.init(unchecked:)) else {
+            guard !scanner.isAtEnd else {
                 throw .unexpectedEndOfInput(
 
                     at: position(at: scanner.position, scanner: scanner),
@@ -421,12 +428,11 @@ extension IETF.RFC.`8259`.Pull.Tokens {
                 )
             }
 
-            switch code {
-            case .quotationMark:
+            switch scanner.upcoming() {
+            case .quotationMark?:
                 try skipString(scanner: &scanner)
 
-            case .leftBrace, .leftBracket:
-                let inner = code
+            case let inner? where inner == .leftBrace || inner == .leftBracket:
                 let innerCloser: ASCII.Code = inner == .leftBrace ? .rightBrace : .rightBracket
                 scanner.advance()
                 depth &+= 1
@@ -440,13 +446,14 @@ extension IETF.RFC.`8259`.Pull.Tokens {
                 var innerBalance = 1
                 while innerBalance > 0 {
                     skip(whitespace: &scanner)
-                    guard let ib = scanner.peek().map(ASCII.Code.init(unchecked:)) else {
+                    guard !scanner.isAtEnd else {
                         throw .unexpectedEndOfInput(
 
                             at: position(at: scanner.position, scanner: scanner),
                             expected: innerCloser == .rightBrace ? .objectEnd : .arrayEnd
                         )
                     }
+                    let ib = scanner.upcoming()
                     if ib == .quotationMark {
                         try skipString(scanner: &scanner)
                     } else if ib == inner {
@@ -469,7 +476,7 @@ extension IETF.RFC.`8259`.Pull.Tokens {
                     }
                 }
 
-            case closer:
+            case closer?:
                 scanner.advance()
                 balance &-= 1
 
@@ -491,18 +498,18 @@ extension IETF.RFC.`8259`.Pull.Tokens {
 
         while depth >= startDepth {
             skip(whitespace: &scanner)
-            guard let code = scanner.peek().map(ASCII.Code.init(unchecked:)) else {
+            guard !scanner.isAtEnd else {
                 throw .unexpectedEndOfInput(
 
                     at: position(at: scanner.position, scanner: scanner),
                     expected: .value
                 )
             }
-            switch code {
-            case .quotationMark:
+            switch scanner.upcoming() {
+            case .quotationMark?:
                 try skipString(scanner: &scanner)
 
-            case .leftBrace, .leftBracket:
+            case .leftBrace?, .leftBracket?:
                 scanner.advance()
                 depth &+= 1
                 if depth > limit {
@@ -513,7 +520,7 @@ extension IETF.RFC.`8259`.Pull.Tokens {
                     )
                 }
 
-            case .rightBrace, .rightBracket:
+            case .rightBrace?, .rightBracket?:
                 scanner.advance()
                 depth &-= 1
 

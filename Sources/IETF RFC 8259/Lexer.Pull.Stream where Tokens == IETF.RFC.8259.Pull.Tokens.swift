@@ -129,13 +129,20 @@ package func _lexEscape(
     scanner: inout Lexer.Scanner
 ) throws(IETF.RFC.`8259`.Error) -> [UInt8] {
 
-    guard let code = scanner.peek().map(ASCII.Code.init(unchecked:)) else {
+    guard let escaped: Byte = scanner.peek() else {
         throw .unexpectedEndOfInput(
             at: _position(at: scanner.position, scanner: scanner),
             expected: .value
         )
     }
+    let code = scanner.upcoming()
     scanner.advance()
+    guard let code else {
+        throw .invalidString(
+            at: _position(at: scanner.position, scanner: scanner),
+            reason: .invalidEscapeOctet(escaped)
+        )
+    }
     switch code {
     case .quotationMark: return [ASCII.Code.quotationMark.underlying]
     case .reverseSlant: return [ASCII.Code.reverseSlant.underlying]
@@ -163,7 +170,7 @@ package func _lexUnicodeEscape(
     hex.reserveCapacity(4)
 
     for _ in 0..<4 {
-        guard let code = scanner.peek().map(ASCII.Code.init(unchecked:)) else {
+        guard let code = scanner.upcoming() else {
             throw .invalidString(
                 at: _position(at: scanner.position, scanner: scanner),
                 reason: .invalidUnicodeEscape
@@ -187,14 +194,14 @@ package func _lexUnicodeEscape(
     }
 
     if codePoint >= 0xD800 && codePoint <= 0xDBFF {
-        guard let rs = scanner.peek().map(ASCII.Code.init(unchecked:)), rs == .reverseSlant else {
+        guard let rs = scanner.upcoming(), rs == .reverseSlant else {
             throw .invalidString(
                 at: _position(at: scanner.position, scanner: scanner),
                 reason: .invalidUnicodeEscape
             )
         }
         scanner.advance()
-        guard let u = scanner.peek().map(ASCII.Code.init(unchecked:)), u == .u else {
+        guard let u = scanner.upcoming(), u == .u else {
             throw .invalidString(
                 at: _position(at: scanner.position, scanner: scanner),
                 reason: .invalidUnicodeEscape
@@ -205,7 +212,7 @@ package func _lexUnicodeEscape(
         var lowHex: [ASCII.Code] = []
         lowHex.reserveCapacity(4)
         for _ in 0..<4 {
-            guard let code = scanner.peek().map(ASCII.Code.init(unchecked:)), code.isHexDigit else {
+            guard let code = scanner.upcoming(), code.isHexDigit else {
                 throw .invalidString(
                     at: _position(at: scanner.position, scanner: scanner),
                     reason: .invalidUnicodeEscape
@@ -260,11 +267,11 @@ package func _lexNumber(
 ) throws(IETF.RFC.`8259`.Error) -> IETF.RFC.`8259`.Number {
     let startCursor = scanner.position
 
-    if let b = scanner.peek().map(ASCII.Code.init(unchecked:)), b == .hyphen {
+    if let b = scanner.upcoming(), b == .hyphen {
         scanner.advance()
     }
 
-    guard let firstDigit = scanner.peek().map(ASCII.Code.init(unchecked:)), firstDigit.isDigit else {
+    guard let firstDigit = scanner.upcoming(), firstDigit.isDigit else {
         throw .invalidNumber(
             at: _position(at: startCursor, scanner: scanner),
             reason: .missingDigits(context: "integer part")
@@ -272,47 +279,47 @@ package func _lexNumber(
     }
     if firstDigit == .`0` {
         scanner.advance()
-        if let next = scanner.peek().map(ASCII.Code.init(unchecked:)), next.isDigit {
+        if let next = scanner.upcoming(), next.isDigit {
             throw .invalidNumber(
                 at: _position(at: startCursor, scanner: scanner),
                 reason: .leadingZeros
             )
         }
     } else {
-        while let code = scanner.peek().map(ASCII.Code.init(unchecked:)), code.isDigit {
+        while let code = scanner.upcoming(), code.isDigit {
             scanner.advance()
         }
     }
 
     var isFloat = false
 
-    if let b = scanner.peek().map(ASCII.Code.init(unchecked:)), b == .period {
+    if let b = scanner.upcoming(), b == .period {
         isFloat = true
         scanner.advance()
-        guard let firstFracDigit = scanner.peek().map(ASCII.Code.init(unchecked:)), firstFracDigit.isDigit else {
+        guard let firstFracDigit = scanner.upcoming(), firstFracDigit.isDigit else {
             throw .invalidNumber(
                 at: _position(at: startCursor, scanner: scanner),
                 reason: .missingDigits(context: "fraction")
             )
         }
-        while let code = scanner.peek().map(ASCII.Code.init(unchecked:)), code.isDigit {
+        while let code = scanner.upcoming(), code.isDigit {
             scanner.advance()
         }
     }
 
-    if let e = scanner.peek().map(ASCII.Code.init(unchecked:)), e == .e || e == .E {
+    if let e = scanner.upcoming(), e == .e || e == .E {
         isFloat = true
         scanner.advance()
-        if let sign = scanner.peek().map(ASCII.Code.init(unchecked:)), sign == .plusSign || sign == .hyphen {
+        if let sign = scanner.upcoming(), sign == .plusSign || sign == .hyphen {
             scanner.advance()
         }
-        guard let firstExpDigit = scanner.peek().map(ASCII.Code.init(unchecked:)), firstExpDigit.isDigit else {
+        guard let firstExpDigit = scanner.upcoming(), firstExpDigit.isDigit else {
             throw .invalidNumber(
                 at: _position(at: startCursor, scanner: scanner),
                 reason: .missingDigits(context: "exponent")
             )
         }
-        while let code = scanner.peek().map(ASCII.Code.init(unchecked:)), code.isDigit {
+        while let code = scanner.upcoming(), code.isDigit {
             scanner.advance()
         }
     }

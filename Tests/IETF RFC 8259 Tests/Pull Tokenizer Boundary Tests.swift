@@ -77,3 +77,176 @@ extension IETF.RFC.`8259`.Pull.Tokens.Test.`Edge Case` {
         #expect(kinds == ["'{'", "string", "':'", "'['", "number", "','", "'true'", "','", "'null'", "']'", "'}'"])
     }
 }
+
+private func tokens(octets: [UInt8]) -> Result<[String], IETF.RFC.`8259`.Error> {
+    let bytes = octets.map(Byte.init(bitPattern:))
+    return drive(bytes.span, limit: 64)
+}
+
+private func skipped(octets: [UInt8]) -> Result<Void, IETF.RFC.`8259`.Error> {
+    let bytes = octets.map(Byte.init(bitPattern:))
+    return skipped(bytes.span)
+}
+
+private func skipped(_ span: borrowing Swift::Span<Byte>) -> Result<Void, IETF.RFC.`8259`.Error> {
+    var scanner = Lexer.Scanner(span)
+    var depth: Cardinal = 0
+    do throws(IETF.RFC.`8259`.Error) {
+        try IETF.RFC.`8259`.Pull.Tokens.skip(value: &scanner, depth: &depth, limit: 64)
+        return .success(())
+    } catch {
+        return .failure(error)
+    }
+}
+
+private func lexedString(octets: [UInt8]) -> Result<String, IETF.RFC.`8259`.Error> {
+    let bytes = octets.map(Byte.init(bitPattern:))
+    return lexedString(bytes.span)
+}
+
+private func lexedString(_ span: borrowing Swift::Span<Byte>) -> Result<String, IETF.RFC.`8259`.Error> {
+    var scanner = Lexer.Scanner(span)
+    var scratch: [UInt8] = []
+    do throws(IETF.RFC.`8259`.Error) {
+        return .success(try _lexString(scanner: &scanner, scratch: &scratch))
+    } catch {
+        return .failure(error)
+    }
+}
+
+private func lexedNumber(octets: [UInt8]) -> Result<IETF.RFC.`8259`.Number, IETF.RFC.`8259`.Error> {
+    let bytes = octets.map(Byte.init(bitPattern:))
+    return lexedNumber(bytes.span)
+}
+
+private func lexedNumber(_ span: borrowing Swift::Span<Byte>) -> Result<IETF.RFC.`8259`.Number, IETF.RFC.`8259`.Error> {
+    var scanner = Lexer.Scanner(span)
+    do throws(IETF.RFC.`8259`.Error) {
+        return .success(try _lexNumber(scanner: &scanner))
+    } catch {
+        return .failure(error)
+    }
+}
+
+private func skippedBody(_ span: borrowing Swift::Span<Byte>) -> Bool {
+    var scanner = Lexer.Scanner(span)
+    var depth = 1
+    do throws(IETF.RFC.`8259`.Error) {
+        try IETF.RFC.`8259`.Pull.Tokens.skipContainerBodyBalanced(scanner: &scanner, depth: &depth, limit: 64)
+    } catch {
+        return false
+    }
+    return scanner.isAtEnd
+}
+
+extension IETF.RFC.`8259`.Pull.Tokens.Test {
+    @Suite struct `Non-ASCII Octet` {}
+}
+
+extension IETF.RFC.`8259`.Pull.Tokens.Test.`Non-ASCII Octet` {
+    @Test(arguments: [UInt8(0x80), 0xFF])
+    func `a literal broken by the octet is an unexpected token`(_ octet: UInt8) {
+        guard case .failure(.unexpectedToken(_, let found, _)) = tokens(octets: [0x6E, 0x75, octet, 0x6C]) else {
+            Issue.record("accepted or failed otherwise")
+            return
+        }
+        #expect(found == .unknown(Byte(bitPattern: octet)))
+    }
+
+    @Test(arguments: [UInt8(0x80), 0xFF])
+    func `an escape of the octet is rejected when a string is skipped`(_ octet: UInt8) {
+        guard case .failure(.invalidString(_, let reason)) = tokens(octets: [0x22, 0x5C, octet, 0x22]) else {
+            Issue.record("accepted or failed otherwise")
+            return
+        }
+        #expect(reason == .invalidEscapeOctet(Byte(bitPattern: octet)))
+    }
+
+    @Test(arguments: [UInt8(0x80), 0xFF])
+    func `an escape of the octet is rejected when a string is lexed`(_ octet: UInt8) {
+        guard case .failure(.invalidString(_, let reason)) = lexedString(octets: [0x22, 0x5C, octet, 0x22]) else {
+            Issue.record("accepted or failed otherwise")
+            return
+        }
+        #expect(reason == .invalidEscapeOctet(Byte(bitPattern: octet)))
+    }
+
+    @Test(arguments: [UInt8(0x80), 0xFF])
+    func `the octet in a unicode escape is rejected`(_ octet: UInt8) {
+        let octets: [UInt8] = [0x22, 0x5C, 0x75, 0x30, 0x30, octet, 0x30, 0x22]
+        guard case .failure(.invalidString(_, .invalidUnicodeEscape)) = tokens(octets: octets) else {
+            Issue.record("skip accepted or failed otherwise")
+            return
+        }
+        guard case .failure(.invalidString(_, .invalidUnicodeEscape)) = lexedString(octets: octets) else {
+            Issue.record("lex accepted or failed otherwise")
+            return
+        }
+    }
+
+    @Test(arguments: [UInt8(0x80), 0xFF])
+    func `the octet in a low surrogate escape is rejected`(_ octet: UInt8) {
+        let octets: [UInt8] = [0x22, 0x5C, 0x75, 0x44, 0x38, 0x33, 0x44, 0x5C, 0x75, 0x44, octet, 0x30, 0x30, 0x22]
+        if case .success = tokens(octets: octets) { Issue.record("skip accepted") }
+        guard case .failure(.invalidString(_, .invalidUnicodeEscape)) = lexedString(octets: octets) else {
+            Issue.record("lex accepted or failed otherwise")
+            return
+        }
+    }
+
+    @Test(arguments: [UInt8(0x80), 0xFF])
+    func `the octet inside a string is kept`(_ octet: UInt8) throws {
+        let octets: [UInt8] = [0x22, 0x61, 0x5C, 0x6E, octet, 0x22]
+        #expect(try tokens(octets: octets).get() == ["string"])
+        let string = try lexedString(octets: octets).get()
+        #expect(Array(string.utf8).prefix(2) == [0x61, 0x0A])
+    }
+
+    @Test(arguments: [UInt8(0x80), 0xFF])
+    func `the octet where a digit must come ends a number as missing digits`(_ octet: UInt8) {
+        for octets: [UInt8] in [[0x2D, octet], [0x31, 0x2E, octet], [0x31, 0x65, octet], [0x31, 0x65, 0x2B, octet]] {
+            guard case .failure(.invalidNumber(_, .missingDigits)) = lexedNumber(octets: octets) else {
+                Issue.record("\(octets) accepted or failed otherwise")
+                continue
+            }
+            guard case .failure(.invalidNumber(_, .missingDigits)) = skipped(octets: octets) else {
+                Issue.record("\(octets) skipped or failed otherwise")
+                continue
+            }
+        }
+    }
+
+    @Test(arguments: [UInt8(0x80), 0xFF])
+    func `the octet after a number ends it`(_ octet: UInt8) throws {
+        let number = try lexedNumber(octets: [0x31, 0x32, octet]).get()
+        #expect(number == IETF.RFC.`8259`.Number(Int64(12), original: number.original))
+        let zero = try lexedNumber(octets: [0x30, octet]).get()
+        #expect(zero == IETF.RFC.`8259`.Number(Int64(0), original: zero.original))
+    }
+
+    @Test(arguments: [UInt8(0x80), 0xFF])
+    func `a skipped container steps over the octet`(_ octet: UInt8) {
+        for octets: [UInt8] in [[0x5B, octet, 0x5D], [0x5B, 0x5B, octet, 0x5D, 0x5D], [0x7B, 0x5B, octet, 0x5D, 0x7D]] {
+            if case .failure(let error) = skipped(octets: octets) {
+                Issue.record("\(octets) rejected: \(error)")
+            }
+        }
+    }
+
+    @Test(arguments: [UInt8(0x80), 0xFF])
+    func `a skipped container that ends after the octet is unterminated`(_ octet: UInt8) {
+        for octets: [UInt8] in [[0x5B, octet], [0x5B, 0x5B, octet, 0x5D]] {
+            guard case .failure(.unexpectedEndOfInput) = skipped(octets: octets) else {
+                Issue.record("\(octets) accepted or failed otherwise")
+                continue
+            }
+        }
+    }
+
+    @Test(arguments: [UInt8(0x80), 0xFF])
+    func `a skipped container body steps over the octet`(_ octet: UInt8) {
+        let bytes = [octet, 0x5D].map(Byte.init(bitPattern:))
+        let stepped = skippedBody(bytes.span)
+        #expect(stepped)
+    }
+}
