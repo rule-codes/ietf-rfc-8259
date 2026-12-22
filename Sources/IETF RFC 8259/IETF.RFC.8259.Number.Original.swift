@@ -75,7 +75,7 @@ extension IETF.RFC.`8259`.Number.Original {
     @inlinable
     public subscript(index: Ordinal) -> Byte {
         guard let offset = Int(exactly: index) else {
-            preconditionFailure("The position is past the end of the number's text")
+            preconditionFailure()
         }
         return byte(at: offset)
     }

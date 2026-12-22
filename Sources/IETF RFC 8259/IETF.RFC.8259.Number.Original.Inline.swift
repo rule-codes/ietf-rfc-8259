@@ -31,37 +31,8 @@ extension IETF.RFC.`8259`.Number.Original {
         @usableFromInline internal var count: UInt8 = 0
 
         @usableFromInline
-        internal init(_ bytes: [Byte]) {
-            precondition(bytes.count <= 23, "Inline can hold at most 23 bytes")
-            count = UInt8(bytes.count)
-            if bytes.count > 0 { b0 = bytes[0] }
-            if bytes.count > 1 { b1 = bytes[1] }
-            if bytes.count > 2 { b2 = bytes[2] }
-            if bytes.count > 3 { b3 = bytes[3] }
-            if bytes.count > 4 { b4 = bytes[4] }
-            if bytes.count > 5 { b5 = bytes[5] }
-            if bytes.count > 6 { b6 = bytes[6] }
-            if bytes.count > 7 { b7 = bytes[7] }
-            if bytes.count > 8 { b8 = bytes[8] }
-            if bytes.count > 9 { b9 = bytes[9] }
-            if bytes.count > 10 { b10 = bytes[10] }
-            if bytes.count > 11 { b11 = bytes[11] }
-            if bytes.count > 12 { b12 = bytes[12] }
-            if bytes.count > 13 { b13 = bytes[13] }
-            if bytes.count > 14 { b14 = bytes[14] }
-            if bytes.count > 15 { b15 = bytes[15] }
-            if bytes.count > 16 { b16 = bytes[16] }
-            if bytes.count > 17 { b17 = bytes[17] }
-            if bytes.count > 18 { b18 = bytes[18] }
-            if bytes.count > 19 { b19 = bytes[19] }
-            if bytes.count > 20 { b20 = bytes[20] }
-            if bytes.count > 21 { b21 = bytes[21] }
-            if bytes.count > 22 { b22 = bytes[22] }
-        }
-
-        @usableFromInline
         internal init(_ bytes: borrowing Swift::Span<Byte>) {
-            precondition(bytes.count <= 23, "Inline can hold at most 23 bytes")
+            precondition(bytes.count <= 23)
             count = UInt8(bytes.count)
             if bytes.count > 0 { b0 = bytes[0] }
             if bytes.count > 1 { b1 = bytes[1] }
@@ -125,7 +96,7 @@ extension IETF.RFC.`8259`.Number.Original.Inline {
 extension IETF.RFC.`8259`.Number.Original.Inline {
     @usableFromInline
     internal subscript(index: Int) -> Byte {
-        precondition(index >= 0 && index < Int(count), "Inline index is outside its bytes")
+        precondition(index >= 0 && index < Int(count))
         switch index {
         case 0: return b0
         case 1: return b1
@@ -160,7 +131,7 @@ extension IETF.RFC.`8259`.Number.Original.Inline {
 
     @usableFromInline
     internal mutating func append(_ byte: Byte) {
-        precondition(count < 23, "Inline can hold at most 23 bytes")
+        precondition(count < 23)
         switch count {
         case 0: b0 = byte
         case 1: b1 = byte

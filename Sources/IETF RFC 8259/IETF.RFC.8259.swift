@@ -6,22 +6,6 @@ extension IETF.RFC {
 
 extension IETF.RFC.`8259` {
 
-    @usableFromInline
-    static let whitespace: Swift::Set<UInt8> = [
-        .ascii.sp,
-        .ascii.htab,
-        .ascii.lf,
-        .ascii.cr,
-    ]
-
-    @inlinable
-    public static func isWhitespace(_ byte: UInt8) -> Bool {
-        whitespace.contains(byte)
-    }
-}
-
-extension IETF.RFC.`8259` {
-
     static func quoted(_ string: String) -> String {
         var result: [UInt8] = [UInt8(ascii: "\"")]
         for byte in string.utf8 {

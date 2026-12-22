@@ -404,7 +404,7 @@ extension IETF.RFC.`8259`.Pull.Tokens {
         limit: Int
     ) throws(Error) {
         guard let opener = scanner.upcoming() else {
-            preconditionFailure("skipContainerBalanced is called with the scanner at the container opener")
+            preconditionFailure()
         }
         let closer: ASCII.Code = opener == .leftBrace ? .rightBrace : .rightBracket
         scanner.advance()

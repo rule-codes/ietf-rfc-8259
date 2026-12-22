@@ -50,3 +50,26 @@ extension `IETF.RFC.8259.Encode Tests`.Test.`Edge Case` {
         #expect(`IETF.RFC.8259.Encode Tests`.text(value, .init(escapeSlashes: true)) == #""\"\\\/\n\u0001é<\/""#)
     }
 }
+
+extension `IETF.RFC.8259.Encode Tests`.Test.Unit {
+
+    @Test
+    func `encoding into a buffer appends to what it holds`() {
+        var buffer = [UInt8]("data: ".utf8)
+        IETF.RFC.`8259`.Encode.encode(["a": 1.5], into: &buffer)
+        #expect(String(decoding: buffer, as: UTF8.self) == #"data: {"a":1.5}"#)
+    }
+}
+
+extension `IETF.RFC.8259.Encode Tests`.Test.`Edge Case` {
+
+    @Test
+    func `a value nested past the maximum depth is refused by name`() {
+        var options = IETF.RFC.`8259`.Encode.Options()
+        options.maxDepth = 1
+        var encoder = IETF.RFC.`8259`.Encode.Encoder(options: options)
+        var buffer: [UInt8] = []
+        let error = #expect(throws: IETF.RFC.`8259`.Encode.Error.self) { try encoder.encode([[[1]]], into: &buffer) }
+        #expect(error?.description == "JSON encoding exceeded maximum depth of 1")
+    }
+}

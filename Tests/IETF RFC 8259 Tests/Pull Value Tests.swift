@@ -38,6 +38,7 @@ extension IETF.RFC.`8259`.Pull.Tokens.Test.Unit {
         (#""é😀""#, "é😀"),
         (#""a\nb""#, "a\nb"),
         (#""éA after""#, "éA after"),
+        (#""\uD83D\uDE00""#, "😀"),
         (#""a longer text than fifteen bytes""#, "a longer text than fifteen bytes"),
     ])
     func `a string's value is its text, with and without escapes`(_ text: String, _ expected: String) throws {

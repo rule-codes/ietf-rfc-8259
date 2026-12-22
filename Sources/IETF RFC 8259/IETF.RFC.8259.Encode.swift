@@ -27,9 +27,7 @@ extension IETF.RFC.`8259`.Encode {
         do throws(IETF.RFC.`8259`.Encode.Error) {
             try encoder.encode(value, into: &buffer)
         } catch {
-            preconditionFailure(
-                "JSON encoding exceeded maximum depth despite non-throwing contract: \(error)"
-            )
+            preconditionFailure()
         }
         return buffer
     }
@@ -44,9 +42,7 @@ extension IETF.RFC.`8259`.Encode {
         do throws(IETF.RFC.`8259`.Encode.Error) {
             try encoder.encode(value, into: &buffer)
         } catch {
-            preconditionFailure(
-                "JSON encoding exceeded maximum depth despite non-throwing contract: \(error)"
-            )
+            preconditionFailure()
         }
     }
 }

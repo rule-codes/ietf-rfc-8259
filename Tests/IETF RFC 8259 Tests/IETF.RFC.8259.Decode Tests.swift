@@ -65,3 +65,25 @@ extension `IETF.RFC.8259.Decode Tests`.Test.`Edge Case` {
         }
     }
 }
+
+extension `IETF.RFC.8259.Decode Tests`.Test.`Edge Case` {
+
+    @Test(arguments: [
+        ("[1:2]", IETF.RFC.`8259`.Token.Kind.colon, IETF.RFC.`8259`.Error.Expected.commaOrEnd),
+        (#"{"a",1}"#, .comma, .colon),
+        ("{1:2}", .number, .objectKey),
+        ("[,]", .comma, .value),
+    ])
+    func `a token out of place is named with what was expected`(
+        _ text: String,
+        _ found: IETF.RFC.`8259`.Token.Kind,
+        _ expected: IETF.RFC.`8259`.Error.Expected
+    ) {
+        #expect {
+            try `IETF.RFC.8259.Decode Tests`.parse(text)
+        } throws: { error in
+            guard case .unexpectedToken(_, found, expected) = error as? IETF.RFC.`8259`.Error else { return false }
+            return true
+        }
+    }
+}
