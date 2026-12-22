@@ -3,7 +3,7 @@ public import Byte
 
 extension IETF.RFC.`8259`.Error {
 
-    @frozen public enum String: Sendable, Hashable {
+    @frozen public enum String: Hashable {
 
         case invalidEscape(ASCII.Code)
 

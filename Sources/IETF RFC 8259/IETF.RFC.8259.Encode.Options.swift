@@ -1,6 +1,6 @@
 extension IETF.RFC.`8259`.Encode {
 
-    @frozen public struct Options: Sendable {
+    @frozen public struct Options: Hashable {
 
         public var prettyPrint: Bool
 

@@ -3,7 +3,7 @@ public import Ordinal
 
 extension IETF.RFC.`8259`.Number {
 
-    @frozen public struct Original: Sendable, Hashable {
+    @frozen public struct Original: Hashable {
         @usableFromInline
         internal let storage: Storage
 
