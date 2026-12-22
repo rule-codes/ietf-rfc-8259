@@ -20,6 +20,11 @@
                 do { try encoder.encode(value, into: &buffer) } catch {}
                 Benchmark.consume(buffer.count)
             }
+            let object: IETF.RFC.`8259`.Value = ["a": [1, true, false, nil, "b"], "c": .string(String(repeating: "d", count: 200))]
+            // CEILING: the encoder fills the one array it returns.
+            Self.record("IETF.RFC.`8259`.Encode.encode(_:options:)", expected: 1) {
+                Benchmark.consume(IETF.RFC.`8259`.Encode.encode(object))
+            }
             Self.record("IETF.RFC.`8259`.Object.init(dictionaryLiteral:)", expected: 1) {
                 Benchmark.consume(IETF.RFC.`8259`.Object(dictionaryLiteral: ("a", value)))
             }
