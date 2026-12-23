@@ -87,3 +87,38 @@ extension `IETF.RFC.8259.Decode Tests`.Test.`Edge Case` {
         }
     }
 }
+
+extension `IETF.RFC.8259.Decode Tests`.Test.Unit {
+
+    @Test
+    func `members are those of the parsed object, in order`() throws {
+        let text = #" {"b": [1, {"c": [[2], {}]}, []], "a": {}, "b": {"d": null}} "#
+        var members: [(key: String, value: IETF.RFC.`8259`.Value)] = []
+        let isObject = try IETF.RFC.`8259`.Decode.members([Byte](utf8: text).span) { key, value in
+            members.append((key: key, value: value))
+        }
+        #expect(isObject)
+        #expect(try `IETF.RFC.8259.Decode Tests`.parse(text) == .object(IETF.RFC.`8259`.Object(members)))
+    }
+}
+
+extension `IETF.RFC.8259.Decode Tests`.Test.`Edge Case` {
+
+    @Test(.timeLimit(.minutes(1)), arguments: ["", "[1]", "1 2", "{", "{}}", "{1:2}", #"{"a"}"#, #"{"a":1,}"#, #"{"a":1 "b":2}"#])
+    func `members refuses what parsing refuses`(_ text: String) {
+        func failure(_ read: () throws(IETF.RFC.`8259`.Error) -> Void) -> String? {
+            do throws(IETF.RFC.`8259`.Error) {
+                try read()
+                return nil
+            } catch {
+                return "\(error)"
+            }
+        }
+        #expect(
+            failure { () throws(IETF.RFC.`8259`.Error) in
+                _ = try IETF.RFC.`8259`.Decode.members([Byte](utf8: text).span) { _, _ in }
+            }
+                == failure { () throws(IETF.RFC.`8259`.Error) in _ = try `IETF.RFC.8259.Decode Tests`.parse(text) }
+        )
+    }
+}

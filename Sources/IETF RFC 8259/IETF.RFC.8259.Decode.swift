@@ -28,6 +28,7 @@ extension IETF.RFC.`8259`.Decode {
     public static func value(
         events: inout Lexer.Pull.Stream<IETF.RFC.`8259`.Pull.Tokens>
     ) throws(IETF.RFC.`8259`.Error) -> IETF.RFC.`8259`.Value {
+        var open: Frame?
         var stack: [Frame] = []
         var token = try next(&events, expected: .value)
         while true {
@@ -54,7 +55,8 @@ extension IETF.RFC.`8259`.Decode {
                     value = .array(IETF.RFC.`8259`.Array([]))
                     break
                 }
-                stack.append(.array([]))
+                if let open { stack.append(open) }
+                open = .array(reserved())
                 token = first
                 continue
 
@@ -65,43 +67,46 @@ extension IETF.RFC.`8259`.Decode {
                     break
                 }
                 let key = try key(after: first, events: &events)
-                stack.append(.object([], key: key))
+                if let open { stack.append(open) }
+                open = .object(reserved(), key: key)
                 token = try next(&events, expected: .value)
                 continue
 
             case .objectEnd, .arrayEnd, .colon, .comma, .unknown:
                 throw unexpected(token, events: &events, expected: .value)
             }
-            while let frame = stack.popLast() {
-                switch frame {
+            while let frame = open.take() {
+                switch consume frame {
                 case .array(var elements):
                     elements.append(value)
                     let next = try next(&events, expected: .arrayEnd)
                     if next == .arrayEnd {
                         value = .array(IETF.RFC.`8259`.Array(elements))
+                        open = stack.popLast()
                         continue
                     }
                     guard next == .comma else {
                         throw unexpected(next, events: &events, expected: .commaOrEnd)
                     }
-                    stack.append(.array(elements))
+                    open = .array(elements)
 
                 case .object(var members, let key):
                     members.append((key: key, value: value))
                     let next = try next(&events, expected: .objectEnd)
                     if next == .objectEnd {
                         value = .object(IETF.RFC.`8259`.Object(members))
+                        open = stack.popLast()
                         continue
                     }
                     guard next == .comma else {
                         throw unexpected(next, events: &events, expected: .commaOrEnd)
                     }
                     let following = try self.next(&events, expected: .objectKey)
-                    stack.append(.object(members, key: try self.key(after: following, events: &events)))
+                    open = .object(members, key: try self.key(after: following, events: &events))
                 }
                 break
             }
-            if stack.isEmpty {
+            if open == nil {
                 return value
             }
             token = try next(&events, expected: .value)
@@ -110,6 +115,43 @@ extension IETF.RFC.`8259`.Decode {
 }
 
 extension IETF.RFC.`8259`.Decode {
+
+    @inlinable
+    public static func members(
+        _ bytes: borrowing Swift.Span<Byte>,
+        _ member: (String, IETF.RFC.`8259`.Value) -> Void
+    ) throws(IETF.RFC.`8259`.Error) -> Bool {
+        var events = Lexer.Pull.Stream<IETF.RFC.`8259`.Pull.Tokens>(bytes, limit: 512)
+        guard try next(&events, expected: .value) == .objectStart else {
+            _ = try parse(bytes)
+            return false
+        }
+        var token = try next(&events, expected: .objectEnd)
+        while token != .objectEnd {
+            let key = try key(after: token, events: &events)
+            member(key, try value(events: &events))
+            token = try next(&events, expected: .objectEnd)
+            if token == .objectEnd { break }
+            guard token == .comma else {
+                throw unexpected(token, events: &events, expected: .commaOrEnd)
+            }
+            token = try next(&events, expected: .objectKey)
+            if token == .objectEnd {
+                throw unexpected(token, events: &events, expected: .objectKey)
+            }
+        }
+        if try events.next() != nil {
+            throw .trailingContent(at: events.position(at: events.position))
+        }
+        return true
+    }
+
+    @inlinable
+    static func reserved<Element>() -> [Element] {
+        var elements: [Element] = []
+        elements.reserveCapacity(4)
+        return elements
+    }
 
     @inlinable
     static func next(
