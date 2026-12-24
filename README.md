@@ -6,36 +6,6 @@ Class: standard.
 
 Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence), from €1,000 a year.
 
-## What it writes, and what it leaves out
-
-The writer makes JSON text only (RFC 8259 section 10). These are left out:
-
-- `NaN` and the infinities: section 6 does not permit them, so `Number(_: Double)` returns `nil` and `Number.Original` takes only text in the grammar of section 6. `Value(floatLiteral:)` of such a value is `null`, because a literal cannot fail.
-- Indentation with anything but space, tab, line feed and carriage return (section 2): `Encode.Options.Indent` holds nothing else.
-- A nesting limit on `Encode.encode`: every value is written. `Encode.Encoder` refuses a value nested past its `maxDepth` (512) with a typed error.
-- A check in `Number(unchecked:original:)` and `Number.Original(unchecked:)`: they are for a reader that has checked the text.
-
-Past `UInt64`, an integer keeps its exact digits and its value is the nearest `Double`.
-
-## What it reads, and what it leaves out
-
-`Decode.parse` reads a JSON text of any value in UTF-8. It sets these limits, which RFC 8259 allows:
-
-- Nesting deeper than 512 is refused.
-- A number too large for a `Double`, such as `1E400`, is refused.
-- A string with an unpaired surrogate, such as `"\uDEAD"`, is refused.
-- A byte order mark at the start of the text is refused (section 8.1 allows ignoring it or refusing it).
-
-`Pull.Tokens.skip` of an array or object only balances brackets and strings. It does not check the grammar inside, so `[1 2,,]` passes.
-
-These are left out:
-
-- The media type `application/json` of section 11: [ietf-rfc-2045](https://github.com/rule-codes/ietf-rfc-2045) has it as `ContentType.applicationJSON`.
-- The advice of section 12 against `eval()`: code cannot carry it out.
-- The rule of older specifications that a text is an object or an array.
-- Encodings other than UTF-8, which are obsolete.
-- `Codable` and streaming: [json](https://github.com/rule-codes/json) has them.
-
 ## Install
 
 - `.package(url: "https://github.com/rule-codes/ietf-rfc-8259", branch: "main")`
@@ -87,3 +57,35 @@ These are left out:
 - `IETF.RFC.8259.Token` (enum)
 - `IETF.RFC.8259.Token.Kind` (enum)
 - `IETF.RFC.8259.Value` (enum)
+
+## Left out
+
+### Writing
+
+The writer makes JSON text only (RFC 8259 section 10). These are left out:
+
+- `NaN` and the infinities: section 6 does not permit them, so `Number(_: Double)` returns `nil` and `Number.Original` takes only text in the grammar of section 6. `Value(floatLiteral:)` of such a value is `null`, because a literal cannot fail.
+- Indentation with anything but space, tab, line feed and carriage return (section 2): `Encode.Options.Indent` holds nothing else.
+- A nesting limit on `Encode.encode`: every value is written. `Encode.Encoder` refuses a value nested past its `maxDepth` (512) with a typed error.
+- A check in `Number(unchecked:original:)` and `Number.Original(unchecked:)`: they are for a reader that has checked the text.
+
+Past `UInt64`, an integer keeps its exact digits and its value is the nearest `Double`.
+
+### Reading
+
+`Decode.parse` reads a JSON text of any value in UTF-8. It sets these limits, which RFC 8259 allows:
+
+- Nesting deeper than 512 is refused.
+- A number too large for a `Double`, such as `1E400`, is refused.
+- A string with an unpaired surrogate, such as `"\uDEAD"`, is refused.
+- A byte order mark at the start of the text is refused (section 8.1 allows ignoring it or refusing it).
+
+`Pull.Tokens.skip` of an array or object only balances brackets and strings. It does not check the grammar inside, so `[1 2,,]` passes.
+
+These are left out:
+
+- The media type `application/json` of section 11: [ietf-rfc-2045](https://github.com/rule-codes/ietf-rfc-2045) has it as `ContentType.applicationJSON`.
+- The advice of section 12 against `eval()`: code cannot carry it out.
+- The rule of older specifications that a text is an object or an array.
+- Encodings other than UTF-8, which are obsolete.
+- `Codable` and streaming: [json](https://github.com/rule-codes/json) has them.
