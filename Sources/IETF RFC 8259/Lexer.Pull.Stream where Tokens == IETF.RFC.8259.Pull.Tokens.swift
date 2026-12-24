@@ -251,7 +251,7 @@ package func _lexUnicodeEscape(
 }
 
 @inlinable
-package func _parseHex(_ codes: [ASCII.Code]) -> UInt32? {
+public func _parseHex(_ codes: [ASCII.Code]) -> UInt32? {
     guard codes.count == 4 else { return nil }
     var result: UInt32 = 0
     for code in codes {
