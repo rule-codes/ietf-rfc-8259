@@ -17,6 +17,25 @@ The writer makes JSON text only (RFC 8259 section 10). These are left out:
 
 Past `UInt64`, an integer keeps its exact digits and its value is the nearest `Double`.
 
+## What it reads, and what it leaves out
+
+`Decode.parse` reads a JSON text of any value in UTF-8. It sets these limits, which RFC 8259 allows:
+
+- Nesting deeper than 512 is refused.
+- A number too large for a `Double`, such as `1E400`, is refused.
+- A string with an unpaired surrogate, such as `"\uDEAD"`, is refused.
+- A byte order mark at the start of the text is refused (section 8.1 allows ignoring it or refusing it).
+
+`Pull.Tokens.skip` of an array or object only balances brackets and strings. It does not check the grammar inside, so `[1 2,,]` passes.
+
+These are left out:
+
+- The media type `application/json` of section 11: [ietf-rfc-2045](https://github.com/rule-codes/ietf-rfc-2045) has it as `ContentType.applicationJSON`.
+- The advice of section 12 against `eval()`: code cannot carry it out.
+- The rule of older specifications that a text is an object or an array.
+- Encodings other than UTF-8, which are obsolete.
+- `Codable` and streaming: [json](https://github.com/rule-codes/json) has them.
+
 ## Install
 
 - `.package(url: "https://github.com/rule-codes/ietf-rfc-8259", branch: "main")`
