@@ -130,7 +130,7 @@ extension IETF.RFC.`8259`.Value: ExpressibleByIntegerLiteral {
 
 extension IETF.RFC.`8259`.Value: ExpressibleByFloatLiteral {
     public init(floatLiteral value: Double) {
-        self = .number(IETF.RFC.`8259`.Number(value))
+        self = IETF.RFC.`8259`.Number(value).map(Self.number) ?? .null
     }
 }
 

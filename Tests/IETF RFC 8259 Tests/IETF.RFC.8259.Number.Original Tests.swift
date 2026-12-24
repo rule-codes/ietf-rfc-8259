@@ -12,12 +12,21 @@ extension `IETF.RFC.8259.Number.Original Tests` {
 extension `IETF.RFC.8259.Number.Original Tests`.Test {
 
     @Test(arguments: ["0", "12345678901234567890123", "123456789012345678901234"])
-    func `a number's text is kept byte for byte, inline and past 23 bytes`(_ text: String) {
+    func `a number's text is kept byte for byte, inline and past 23 bytes`(_ text: String) throws {
         let bytes = [Byte](utf8: text)
-        let original = IETF.RFC.`8259`.Number.Original(bytes)
+        let original = try #require(IETF.RFC.`8259`.Number.Original(bytes))
         #expect(original == IETF.RFC.`8259`.Number.Original(utf8: text))
         #expect(original.bytes == bytes)
         #expect(original.string == text)
         #expect(original.indices.map { original[Ordinal(UInt($0))] } == bytes)
+    }
+}
+
+extension `IETF.RFC.8259.Number.Original Tests`.Test {
+
+    @Test(arguments: ["abc", "", "-", "+1", "01", "1.", ".5", "1e", "1e+", "nan", "inf", "-inf", "Infinity", " 1", "1 ", "1,2"])
+    func `text outside the number grammar of section 6 is no number`(_ text: String) {
+        #expect(IETF.RFC.`8259`.Number.Original(utf8: text) == nil)
+        #expect(IETF.RFC.`8259`.Number.Original([Byte](utf8: text)) == nil)
     }
 }

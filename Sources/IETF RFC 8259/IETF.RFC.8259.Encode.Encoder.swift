@@ -12,16 +12,22 @@ extension IETF.RFC.`8259`.Encode {
         @usableFromInline
         var depth: Int
 
+        @usableFromInline
+        let limit: Int
+
         @inlinable
-        public init(options: Options) {
+        public init(options: Options, maxDepth: Int = 512) {
+            self.limit = maxDepth
             self.options = options
-            self.indent = options.prettyPrint ? Swift.Array(options.indent.utf8) : []
+            self.indent = options.prettyPrint ? options.indent.bytes : []
             self.depth = 0
         }
     }
 }
 
 extension IETF.RFC.`8259`.Encode.Encoder {
+
+    @usableFromInline static let recursion = 512
 
     @usableFromInline static let keywordNull: [UInt8] = [ASCII.Code.n.underlying, ASCII.Code.u.underlying, ASCII.Code.l.underlying, ASCII.Code.l.underlying]
     @usableFromInline static let keywordTrue: [UInt8] = [ASCII.Code.t.underlying, ASCII.Code.r.underlying, ASCII.Code.u.underlying, ASCII.Code.e.underlying]
@@ -77,9 +83,11 @@ extension IETF.RFC.`8259`.Encode.Encoder {
             encodeString(s, into: &buffer)
 
         case .array(let a):
+            guard depth < Self.recursion else { return try encodeDeep(value, into: &buffer) }
             try encodeArray(a, into: &buffer)
 
         case .object(let o):
+            guard depth < Self.recursion else { return try encodeDeep(value, into: &buffer) }
             try encodeObject(o, into: &buffer)
         }
     }
@@ -209,8 +217,8 @@ extension IETF.RFC.`8259`.Encode.Encoder {
     ) throws(IETF.RFC.`8259`.Encode.Error) where Buffer.Element == UInt8 {
         buffer.append(ASCII.Code.leftBracket.underlying)
 
-        guard depth < options.maxDepth else {
-            throw .depthExceeded(maxDepth: options.maxDepth)
+        guard depth < limit else {
+            throw .depthExceeded(maxDepth: limit)
         }
         depth += 1
 
@@ -246,8 +254,8 @@ extension IETF.RFC.`8259`.Encode.Encoder {
     ) throws(IETF.RFC.`8259`.Encode.Error) where Buffer.Element == UInt8 {
         buffer.append(ASCII.Code.leftBrace.underlying)
 
-        guard depth < options.maxDepth else {
-            throw .depthExceeded(maxDepth: options.maxDepth)
+        guard depth < limit else {
+            throw .depthExceeded(maxDepth: limit)
         }
         depth += 1
 

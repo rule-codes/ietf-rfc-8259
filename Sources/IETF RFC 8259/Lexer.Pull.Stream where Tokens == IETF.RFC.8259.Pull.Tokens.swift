@@ -350,11 +350,11 @@ package func _lexNumber(
     }
 
     let text = scanner.extract(from: startCursor, to: scanner.position)
-    let original = IETF.RFC.`8259`.Number.Original(text)
+    let original = IETF.RFC.`8259`.Number.Original(unchecked: text)
 
     if !isFloat {
-        if let value = _lexInteger(text) { return IETF.RFC.`8259`.Number(value, original: original) }
-        if let value = _lexUnsigned(text) { return IETF.RFC.`8259`.Number(value, original: original) }
+        if let value = _lexInteger(text) { return IETF.RFC.`8259`.Number(unchecked: .integer(value), original: original) }
+        if let value = _lexUnsigned(text) { return IETF.RFC.`8259`.Number(unchecked: .unsigned(value), original: original) }
     }
     guard let value = Double(_lexText(text)), value.isFinite else {
         throw .invalidNumber(
@@ -362,7 +362,7 @@ package func _lexNumber(
             reason: .overflow
         )
     }
-    return IETF.RFC.`8259`.Number(value, original: original)
+    return IETF.RFC.`8259`.Number(unchecked: .float(value), original: original)
 }
 
 @inlinable

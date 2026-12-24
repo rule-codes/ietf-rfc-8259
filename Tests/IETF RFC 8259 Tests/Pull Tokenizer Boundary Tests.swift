@@ -221,9 +221,9 @@ extension IETF.RFC.`8259`.Pull.Tokens.Test.`Non-ASCII Octet` {
     @Test(arguments: [UInt8(0x80), 0xFF])
     func `the octet after a number ends it`(_ octet: UInt8) throws {
         let number = try lexedNumber(octets: [0x31, 0x32, octet]).get()
-        #expect(number == IETF.RFC.`8259`.Number(Int64(12), original: number.original))
+        #expect(number == IETF.RFC.`8259`.Number(unchecked: .integer(12), original: number.original))
         let zero = try lexedNumber(octets: [0x30, octet]).get()
-        #expect(zero == IETF.RFC.`8259`.Number(Int64(0), original: zero.original))
+        #expect(zero == IETF.RFC.`8259`.Number(unchecked: .integer(0), original: zero.original))
     }
 
     @Test(arguments: [UInt8(0x80), 0xFF])

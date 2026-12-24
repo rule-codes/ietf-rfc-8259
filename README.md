@@ -6,6 +6,17 @@ Class: standard.
 
 Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence), from €1,000 a year.
 
+## What it writes, and what it leaves out
+
+The writer makes JSON text only (RFC 8259 section 10). These are left out:
+
+- `NaN` and the infinities: section 6 does not permit them, so `Number(_: Double)` returns `nil` and `Number.Original` takes only text in the grammar of section 6. `Value(floatLiteral:)` of such a value is `null`, because a literal cannot fail.
+- Indentation with anything but space, tab, line feed and carriage return (section 2): `Encode.Options.Indent` holds nothing else.
+- A nesting limit on `Encode.encode`: every value is written. `Encode.Encoder` refuses a value nested past its `maxDepth` (512) with a typed error.
+- A check in `Number(unchecked:original:)` and `Number.Original(unchecked:)`: they are for a reader that has checked the text.
+
+Past `UInt64`, an integer keeps its exact digits and its value is the nearest `Double`.
+
 ## Install
 
 - `.package(url: "https://github.com/rule-codes/ietf-rfc-8259", branch: "main")`
@@ -36,6 +47,7 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 - `IETF.RFC.8259.Encode.Encoder` (struct)
 - `IETF.RFC.8259.Encode.Error` (enum)
 - `IETF.RFC.8259.Encode.Options` (struct)
+- `IETF.RFC.8259.Encode.Options.Indent` (struct)
 - `IETF.RFC.8259.Error` (enum)
 - `IETF.RFC.8259.Error.Expected` (enum)
 - `IETF.RFC.8259.Error.Number` (enum)

@@ -8,18 +8,9 @@ extension IETF.RFC.`8259` {
 
         public let original: Original
 
-        public init(_ value: Int64, original: Original) {
-            self.parsed = .integer(value)
-            self.original = original
-        }
-
-        public init(_ value: UInt64, original: Original) {
-            self.parsed = .unsigned(value)
-            self.original = original
-        }
-
-        public init(_ value: Double, original: Original) {
-            self.parsed = .float(value)
+        @inlinable
+        public init(unchecked parsed: Parsed, original: Original) {
+            self.parsed = parsed
             self.original = original
         }
     }
@@ -83,13 +74,32 @@ extension IETF.RFC.`8259`.Number: CustomStringConvertible {
 
 extension IETF.RFC.`8259`.Number {
 
-    public init(_ value: some BinaryInteger) {
-        let str = String(value)
-        self.init(Int64(value), original: Original(utf8: str))
+    public init?(_ original: Original) {
+        let text = original.string
+        if let value = Int64(text) {
+            self.init(unchecked: .integer(value), original: original)
+        } else if let value = UInt64(text) {
+            self.init(unchecked: .unsigned(value), original: original)
+        } else if let value = Double(text), value.isFinite {
+            self.init(unchecked: .float(value), original: original)
+        } else {
+            return nil
+        }
     }
 
-    public init(_ value: Double) {
-        let str = String(value)
-        self.init(value, original: Original(utf8: str))
+    public init(_ value: some BinaryInteger) {
+        let original = Original(unchecked: String(value))
+        if let signed = Int64(exactly: value) {
+            self.init(unchecked: .integer(signed), original: original)
+        } else if let unsigned = UInt64(exactly: value) {
+            self.init(unchecked: .unsigned(unsigned), original: original)
+        } else {
+            self.init(unchecked: .float(Double(value)), original: original)
+        }
+    }
+
+    public init?(_ value: Double) {
+        guard value.isFinite else { return nil }
+        self.init(unchecked: .float(value), original: Original(unchecked: String(value)))
     }
 }

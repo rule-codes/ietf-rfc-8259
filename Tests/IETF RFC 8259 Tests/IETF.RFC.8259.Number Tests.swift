@@ -1,3 +1,4 @@
+import Byte
 import IETF_RFC_8259
 import Testing
 
@@ -11,13 +12,42 @@ extension `IETF.RFC.8259.Number Tests`.Test {
 
     @Test(arguments: [
         (IETF.RFC.`8259`.Number(7), 7, true),
-        (IETF.RFC.`8259`.Number(2.0), 2, true),
-        (IETF.RFC.`8259`.Number(2.5), nil, false),
-        (IETF.RFC.`8259`.Number(1e300), nil, true),
-        (IETF.RFC.`8259`.Number(UInt64.max, original: .init(utf8: "18446744073709551615")), nil, true),
+        (IETF.RFC.`8259`.Number(2.0)!, 2, true),
+        (IETF.RFC.`8259`.Number(2.5)!, nil, false),
+        (IETF.RFC.`8259`.Number(1e300)!, nil, true),
+        (IETF.RFC.`8259`.Number(UInt64.max), nil, true),
     ])
     func `a number is an Int when it is whole and fits`(_ number: IETF.RFC.`8259`.Number, _ int: Int?, _ whole: Bool) {
         #expect(number.int == int)
         #expect(number.isInteger == whole)
+    }
+}
+
+extension `IETF.RFC.8259.Number Tests`.Test {
+
+    @Test(arguments: [Double.nan, .infinity, -.infinity])
+    func `a Double that is not finite is no number`(_ value: Double) {
+        #expect(IETF.RFC.`8259`.Number(value) == nil)
+        #expect(IETF.RFC.`8259`.Value(floatLiteral: value) == .null)
+    }
+
+    @Test
+    func `an integer keeps its digits past Int64 and past UInt64`() {
+        #expect(IETF.RFC.`8259`.Number(UInt64.max).uint64 == .max)
+        #expect(IETF.RFC.`8259`.Number(UInt64.max).description == "18446744073709551615")
+        let wide = IETF.RFC.`8259`.Number(UInt128.max)
+        #expect(wide.description == "340282366920938463463374607431768211455")
+        #expect(wide.isFloatingPoint)
+        #expect(IETF.RFC.`8259`.Number(Int128.min).description == "-170141183460469231731687303715884105728")
+    }
+
+    @Test
+    func `a number made from text is the number a reader makes`() throws {
+        for text in ["0", "-0", "7", "18446744073709551615", "99999999999999999999", "1.5", "1e3"] {
+            let original = try #require(IETF.RFC.`8259`.Number.Original(utf8: text))
+            let made = try #require(IETF.RFC.`8259`.Number(original))
+            #expect(try IETF.RFC.`8259`.Decode.parse([Byte](utf8: text)) == .number(made))
+        }
+        #expect(IETF.RFC.`8259`.Number(try #require(IETF.RFC.`8259`.Number.Original(utf8: "1e400"))) == nil)
     }
 }

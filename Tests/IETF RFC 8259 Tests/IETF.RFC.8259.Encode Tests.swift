@@ -65,11 +65,58 @@ extension `IETF.RFC.8259.Encode Tests`.Test.`Edge Case` {
 
     @Test
     func `a value nested past the maximum depth is refused by name`() {
-        var options = IETF.RFC.`8259`.Encode.Options()
-        options.maxDepth = 1
-        var encoder = IETF.RFC.`8259`.Encode.Encoder(options: options)
+        var encoder = IETF.RFC.`8259`.Encode.Encoder(options: .init(), maxDepth: 1)
         var buffer: [UInt8] = []
         let error = #expect(throws: IETF.RFC.`8259`.Encode.Error.self) { try encoder.encode([[[1]]], into: &buffer) }
         #expect(error?.description == "JSON encoding exceeded maximum depth of 1")
+    }
+}
+
+extension `IETF.RFC.8259.Encode Tests`.Test.`Edge Case` {
+
+    static func nested(_ levels: Int) -> IETF.RFC.`8259`.Value {
+        var value: IETF.RFC.`8259`.Value = 1
+        for level in 0..<levels {
+            value = level.isMultiple(of: 2) ? [value] : ["a": value]
+        }
+        return value
+    }
+
+    @Test
+    func `the functions write a value nested past 512 where the encoder refuses it`() throws {
+        let value = Self.nested(1500)
+        let opening = String(repeating: #"{"a":["#, count: 750)
+        let closing = String(repeating: "]}", count: 750)
+        #expect(`IETF.RFC.8259.Encode Tests`.text(value) == opening + "1" + closing)
+
+        var buffer: [UInt8] = []
+        IETF.RFC.`8259`.Encode.encode(value, into: &buffer)
+        #expect(String(decoding: buffer, as: UTF8.self) == opening + "1" + closing)
+
+        var encoder = IETF.RFC.`8259`.Encode.Encoder(options: .init())
+        #expect(throws: IETF.RFC.`8259`.Encode.Error.depthExceeded(maxDepth: 512)) {
+            try encoder.encode(value, into: &buffer)
+        }
+    }
+
+    @Test
+    func `past 512 levels pretty printing and sorting write the same layout`() {
+        var value: IETF.RFC.`8259`.Value = ["b": [], "a": [1, [:]]]
+        for _ in 0..<513 { value = [value] }
+        let indent = String(repeating: " ", count: 2 * 513)
+        let written = `IETF.RFC.8259.Encode Tests`.text(value, .init(prettyPrint: true, sortKeys: true))
+        #expect(written.contains("{\n\(indent)  \"a\": [\n\(indent)    1,\n\(indent)    {}\n\(indent)  ],\n\(indent)  \"b\": []\n\(indent)}"))
+    }
+
+    @Test(arguments: ["--", "x", " - ", "\u{B}", "\u{A0}"])
+    func `an indent holds only the whitespace of section 2`(_ text: String) {
+        #expect(IETF.RFC.`8259`.Encode.Options.Indent(text) == nil)
+    }
+
+    @Test
+    func `an indent of tabs, spaces and line ends is written`() throws {
+        let indent = try #require(IETF.RFC.`8259`.Encode.Options.Indent("\t"))
+        #expect(`IETF.RFC.8259.Encode Tests`.text([1], .init(prettyPrint: true, indent: indent)) == "[\n\t1\n]")
+        #expect(IETF.RFC.`8259`.Encode.Options.Indent(" \t\r\n") != nil)
     }
 }

@@ -81,8 +81,8 @@ extension `IETF.RFC.8259 Tests`.Test.Unit {
     }
 
     @Test
-    func `Number from Double round-trips`() {
-        let n = IETF.RFC.`8259`.Number(3.14)
+    func `Number from Double round-trips`() throws {
+        let n = try #require(IETF.RFC.`8259`.Number(3.14))
         #expect(n.double == 3.14)
     }
 
