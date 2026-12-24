@@ -6,6 +6,11 @@ extension IETF.RFC {
 
 extension IETF.RFC.`8259` {
 
+    @inlinable
+    static func equal(_ lhs: String, _ rhs: String) -> Bool {
+        lhs == rhs && lhs.utf8.elementsEqual(rhs.utf8)
+    }
+
     static func quoted(_ string: String) -> String {
         var result: [UInt8] = [UInt8(ascii: "\"")]
         for byte in string.utf8 {

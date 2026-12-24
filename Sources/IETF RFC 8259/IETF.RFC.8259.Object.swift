@@ -36,19 +36,46 @@ extension IETF.RFC.`8259`.Object {
 
 extension IETF.RFC.`8259`.Object {
 
+    public var repeatedNames: [String] {
+        var reported: [Name: Bool] = [:]
+        var repeated: [String] = []
+        for (key, _) in _storage {
+            let name = Name(key)
+            switch reported[name] {
+            case nil:
+                reported[name] = false
+
+            case false?:
+                reported[name] = true
+                repeated.append(key)
+
+            case true?:
+                break
+            }
+        }
+        return repeated
+    }
+}
+
+extension IETF.RFC.`8259`.Object {
+
     public subscript(_ key: String) -> IETF.RFC.`8259`.Value? {
         get {
-            _storage.first { $0.key == key }?.value
+            _storage.first { IETF.RFC.`8259`.equal($0.key, key) }?.value
         }
         set {
-            if let newValue {
-                if let index = _storage.firstIndex(where: { $0.key == key }) {
-                    _storage[index] = (key, newValue)
-                } else {
-                    _storage.append((key, newValue))
-                }
-            } else {
-                _storage.removeAll { $0.key == key }
+            guard let newValue else {
+                _storage.removeAll { IETF.RFC.`8259`.equal($0.key, key) }
+                return
+            }
+            guard let first = _storage.firstIndex(where: { IETF.RFC.`8259`.equal($0.key, key) }) else {
+                _storage.append((key, newValue))
+                return
+            }
+            _storage[first] = (key, newValue)
+            for index in _storage.indices.dropFirst(first + 1).reversed()
+            where IETF.RFC.`8259`.equal(_storage[index].key, key) {
+                _storage.remove(at: index)
             }
         }
     }
@@ -95,7 +122,7 @@ extension IETF.RFC.`8259`.Object {
     public func hash(into hasher: inout Hasher) {
         hasher.combine(_storage.count)
         for (key, value) in _storage {
-            hasher.combine(key)
+            hasher.combine(Name(key))
             hasher.combine(value)
         }
     }
@@ -103,7 +130,7 @@ extension IETF.RFC.`8259`.Object {
     public static func == (lhs: Self, rhs: Self) -> Bool {
         guard lhs._storage.count == rhs._storage.count else { return false }
         for i in lhs._storage.indices {
-            guard lhs._storage[i].key == rhs._storage[i].key,
+            guard IETF.RFC.`8259`.equal(lhs._storage[i].key, rhs._storage[i].key),
                 lhs._storage[i].value == rhs._storage[i].value
             else {
                 return false

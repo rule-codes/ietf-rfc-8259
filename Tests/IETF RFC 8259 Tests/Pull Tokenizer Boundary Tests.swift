@@ -195,11 +195,13 @@ extension IETF.RFC.`8259`.Pull.Tokens.Test.`Non-ASCII Octet` {
     }
 
     @Test(arguments: [UInt8(0x80), 0xFF])
-    func `the octet inside a string is kept`(_ octet: UInt8) throws {
+    func `the octet inside a string is refused as not UTF-8`(_ octet: UInt8) {
         let octets: [UInt8] = [0x22, 0x61, 0x5C, 0x6E, octet, 0x22]
-        #expect(try tokens(octets: octets).get() == ["string"])
-        let string = try lexedString(octets: octets).get()
-        #expect(Array(string.utf8).prefix(2) == [0x61, 0x0A])
+        if case .success = tokens(octets: octets) { Issue.record("skip accepted") }
+        guard case .failure(.invalidUTF8(_, Byte(bitPattern: octet))) = lexedString(octets: octets) else {
+            Issue.record("lex accepted or failed otherwise")
+            return
+        }
     }
 
     @Test(arguments: [UInt8(0x80), 0xFF])

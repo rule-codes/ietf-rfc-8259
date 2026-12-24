@@ -245,16 +245,25 @@ extension IETF.RFC.`8259`.Pull.Tokens {
 
         let startCursor = scanner.position
         scanner.advance()
+        let contentCursor = scanner.position
+        var isASCII = true
 
         while let byte: Byte = scanner.peek() {
             guard byte.underlying < 0x80 else {
-
+                isASCII = false
                 scanner.advance()
                 continue
             }
             let code = ASCII.Code(unchecked: byte)
             switch code {
             case .quotationMark:
+                if !isASCII {
+                    try _checkUTF8(
+                        scanner.extract(from: contentCursor, to: scanner.position),
+                        at: contentCursor,
+                        scanner: scanner
+                    )
+                }
                 scanner.advance()
                 return
 

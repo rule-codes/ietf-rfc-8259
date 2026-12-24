@@ -26,7 +26,28 @@ package func _position(
 }
 
 @inlinable
-package func _lexString(
+package func _checkUTF8(
+    _ content: borrowing Swift.Span<Byte>,
+    at start: Text.Position,
+    scanner: borrowing Lexer.Scanner
+) throws(IETF.RFC.`8259`.Error) {
+    let wrong: Int? = content.withUnsafeBufferPointer { buffer in
+        unsafe buffer.withMemoryRebound(to: UInt8.self) { octets -> Int? in
+            do throws(Unicode.UTF8.ValidationError) {
+                _ = try unsafe UTF8Span(validating: octets.span)
+                return nil
+            } catch {
+                return error.byteOffsets.lowerBound
+            }
+        }
+    }
+    guard let wrong else { return }
+    let cursor = start + Text.Count(Cardinal(UInt(wrong)))
+    throw .invalidUTF8(at: _position(at: cursor, scanner: scanner), byte: content[wrong])
+}
+
+@inlinable
+public func _lexString(
     scanner: inout Lexer.Scanner,
     scratch: inout [UInt8]
 ) throws(IETF.RFC.`8259`.Error) -> String {
@@ -34,9 +55,11 @@ package func _lexString(
     scanner.advance()
     let contentCursor = scanner.position
     var plain = false
+    var isASCII = true
 
     while let byte: Byte = scanner.peek() {
         guard byte.underlying < 0x80 else {
+            isASCII = false
             scanner.advance()
             continue
         }
@@ -55,19 +78,19 @@ package func _lexString(
         scanner.advance()
     }
     if plain {
+        if !isASCII {
+            try _checkUTF8(scanner.extract(from: contentCursor, to: scanner.position), at: contentCursor, scanner: scanner)
+        }
         let string = _lexText(scanner.extract(from: contentCursor, to: scanner.position))
         scanner.advance()
         return string
     }
 
     scratch.removeAll(keepingCapacity: true)
-    var isASCII = true
     do {
         let prefix = scanner.extract(from: contentCursor, to: scanner.position)
         for index in prefix.indices {
-            let value = prefix[index].underlying
-            if value > 0x7F { isASCII = false }
-            scratch.append(value)
+            scratch.append(prefix[index].underlying)
         }
     }
 
@@ -83,6 +106,7 @@ package func _lexString(
         let code = ASCII.Code(unchecked: byte)
         switch code {
         case .quotationMark:
+            let end = scanner.position
             scanner.advance()
             if isASCII {
                 let count = scratch.count
@@ -95,6 +119,7 @@ package func _lexString(
                     }
                 }
             }
+            try _checkUTF8(scanner.extract(from: contentCursor, to: end), at: contentCursor, scanner: scanner)
             return String(decoding: scratch, as: UTF8.self)
 
         case .reverseSlant:
@@ -251,7 +276,7 @@ package func _lexUnicodeEscape(
 }
 
 @inlinable
-public func _parseHex(_ codes: [ASCII.Code]) -> UInt32? {
+package func _parseHex(_ codes: [ASCII.Code]) -> UInt32? {
     guard codes.count == 4 else { return nil }
     var result: UInt32 = 0
     for code in codes {

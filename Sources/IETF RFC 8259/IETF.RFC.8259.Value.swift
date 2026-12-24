@@ -20,6 +20,48 @@ extension IETF.RFC.`8259` {
 
 extension IETF.RFC.`8259`.Value {
 
+    public static func == (lhs: Self, rhs: Self) -> Bool {
+        switch (lhs, rhs) {
+        case (.null, .null): true
+        case (.bool(let lhs), .bool(let rhs)): lhs == rhs
+        case (.number(let lhs), .number(let rhs)): lhs == rhs
+        case (.string(let lhs), .string(let rhs)): IETF.RFC.`8259`.equal(lhs, rhs)
+        case (.array(let lhs), .array(let rhs)): lhs == rhs
+        case (.object(let lhs), .object(let rhs)): lhs == rhs
+        case (.null, _), (.bool, _), (.number, _), (.string, _), (.array, _), (.object, _): false
+        }
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        switch self {
+        case .null:
+            hasher.combine(0 as UInt8)
+
+        case .bool(let value):
+            hasher.combine(1 as UInt8)
+            hasher.combine(value)
+
+        case .number(let value):
+            hasher.combine(2 as UInt8)
+            hasher.combine(value)
+
+        case .string(let value):
+            hasher.combine(3 as UInt8)
+            hasher.combine(IETF.RFC.`8259`.Object.Name(value))
+
+        case .array(let value):
+            hasher.combine(4 as UInt8)
+            hasher.combine(value)
+
+        case .object(let value):
+            hasher.combine(5 as UInt8)
+            hasher.combine(value)
+        }
+    }
+}
+
+extension IETF.RFC.`8259`.Value {
+
     public var isNull: Bool {
         guard case .null = self else { return false }
         return true
