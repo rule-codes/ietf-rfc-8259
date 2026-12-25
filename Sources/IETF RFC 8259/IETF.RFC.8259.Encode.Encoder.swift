@@ -260,37 +260,17 @@ extension IETF.RFC.`8259`.Encode.Encoder {
         depth += 1
 
         var first = true
-
-        if options.sortKeys {
-
-            for (key, value) in object.sorted(by: {
-                $0.key.utf8.lexicographicallyPrecedes($1.key.utf8)
-            }) {
-                if !first { buffer.append(ASCII.Code.comma.underlying) }
-                first = false
-                if options.prettyPrint {
-                    buffer.append(ASCII.Code.lf.underlying)
-                    appendIndent(into: &buffer)
-                }
-                encodeString(key, into: &buffer)
-                buffer.append(ASCII.Code.colon.underlying)
-                if options.prettyPrint { buffer.append(ASCII.Code.sp.underlying) }
-                try encode(value, into: &buffer)
+        for (key, value) in options.sortKeys ? object.membersInNameOrder : object._storage {
+            if !first { buffer.append(ASCII.Code.comma.underlying) }
+            first = false
+            if options.prettyPrint {
+                buffer.append(ASCII.Code.lf.underlying)
+                appendIndent(into: &buffer)
             }
-        } else {
-
-            for (key, value) in object {
-                if !first { buffer.append(ASCII.Code.comma.underlying) }
-                first = false
-                if options.prettyPrint {
-                    buffer.append(ASCII.Code.lf.underlying)
-                    appendIndent(into: &buffer)
-                }
-                encodeString(key, into: &buffer)
-                buffer.append(ASCII.Code.colon.underlying)
-                if options.prettyPrint { buffer.append(ASCII.Code.sp.underlying) }
-                try encode(value, into: &buffer)
-            }
+            encodeString(key, into: &buffer)
+            buffer.append(ASCII.Code.colon.underlying)
+            if options.prettyPrint { buffer.append(ASCII.Code.sp.underlying) }
+            try encode(value, into: &buffer)
         }
 
         depth -= 1

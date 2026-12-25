@@ -22,7 +22,7 @@ extension IETF.RFC.`8259`.Encode {
         options: IETF.RFC.`8259`.Encode.Options = IETF.RFC.`8259`.Encode.Options()
     ) -> [UInt8] {
         var buffer: [UInt8] = []
-        buffer.reserveCapacity(minimumCount(value))
+        buffer.reserveCapacity(minimumCount(value, options: options))
         var encoder = Encoder(options: options, maxDepth: .max)
         do throws(IETF.RFC.`8259`.Encode.Error) {
             try encoder.encode(value, into: &buffer)
@@ -46,7 +46,11 @@ extension IETF.RFC.`8259`.Encode {
 extension IETF.RFC.`8259`.Encode {
 
     @usableFromInline
-    static func minimumCount(_ value: IETF.RFC.`8259`.Value, levels: Int = 512) -> Int {
+    static func minimumCount(
+        _ value: IETF.RFC.`8259`.Value,
+        depth: Int = 0,
+        options: IETF.RFC.`8259`.Encode.Options
+    ) -> Int {
         switch value {
         case .null, .bool(true): 4
         case .bool(false): 5
@@ -54,16 +58,26 @@ extension IETF.RFC.`8259`.Encode {
         case .string(let string): string.utf8.count + 2
 
         case .array(let array):
-            levels == 0
+            depth == 512
                 ? 2
-                : array.reduce(max(2, array.count + 1)) { $0 + minimumCount($1, levels: levels - 1) }
+                : array.reduce(minimumFrame(count: array.count, depth: depth, options: options)) {
+                    $0 + minimumCount($1, depth: depth + 1, options: options)
+                }
 
         case .object(let object):
-            levels == 0
+            depth == 512
                 ? 2
-                : object.reduce(max(2, object.count + 1)) {
-                    $0 + $1.key.utf8.count + 3 + minimumCount($1.value, levels: levels - 1)
+                : object.reduce(minimumFrame(count: object.count, depth: depth, options: options)) {
+                    $0 + $1.key.utf8.count + (options.prettyPrint ? 4 : 3)
+                        + minimumCount($1.value, depth: depth + 1, options: options)
                 }
         }
+    }
+
+    private static func minimumFrame(count: Int, depth: Int, options: IETF.RFC.`8259`.Encode.Options) -> Int {
+        let compact = max(2, count + 1)
+        guard options.prettyPrint, count > 0 else { return compact }
+        let width = options.indent.bytes.count
+        return compact + count * (1 + (depth + 1) * width) + 1 + depth * width
     }
 }

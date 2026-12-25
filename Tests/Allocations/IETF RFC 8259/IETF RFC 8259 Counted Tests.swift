@@ -25,6 +25,16 @@
             Self.record("IETF.RFC.`8259`.Encode.encode(_:options:)", expected: 1) {
                 Benchmark.consume(IETF.RFC.`8259`.Encode.encode(object))
             }
+            let ordered: IETF.RFC.`8259`.Value = ["a": [1, true], "b": [:], "c": "d"]
+            // CEILING: the one array the encoder returns, reserved at the indented size.
+            Self.record("IETF.RFC.`8259`.Encode.encode(_:options:)", expected: 1) {
+                Benchmark.consume(IETF.RFC.`8259`.Encode.encode(ordered, options: .init(prettyPrint: true, sortKeys: true)))
+            }
+            let unordered: IETF.RFC.`8259`.Value = ["c": "d", "b": [:], "a": [1, true]]
+            // CEILING: the array the encoder returns, and the members it puts in the order of their names.
+            Self.record("IETF.RFC.`8259`.Encode.encode(_:options:)", expected: 2) {
+                Benchmark.consume(IETF.RFC.`8259`.Encode.encode(unordered, options: .init(prettyPrint: true, sortKeys: true)))
+            }
             Self.record("IETF.RFC.`8259`.Object.init(dictionaryLiteral:)", expected: 1) {
                 Benchmark.consume(IETF.RFC.`8259`.Object(dictionaryLiteral: ("a", value)))
             }

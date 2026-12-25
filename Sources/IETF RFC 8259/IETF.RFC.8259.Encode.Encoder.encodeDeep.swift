@@ -21,10 +21,7 @@ extension IETF.RFC.`8259`.Encode.Encoder {
             case .value(.object(let object)):
                 try open(ASCII.Code.leftBrace.underlying, into: &buffer)
                 pending.append(.close(ASCII.Code.rightBrace.underlying, empty: object.isEmpty))
-                var members = object.map { (key: $0.key, value: $0.value) }
-                if options.sortKeys {
-                    members.sort { $0.key.utf8.lexicographicallyPrecedes($1.key.utf8) }
-                }
+                let members = options.sortKeys ? object.membersInNameOrder : object._storage
                 for (offset, member) in members.enumerated().reversed() {
                     pending.append(.value(member.value))
                     pending.append(.name(member.key))

@@ -36,6 +36,18 @@ extension IETF.RFC.`8259`.Object {
 
 extension IETF.RFC.`8259`.Object {
 
+    @usableFromInline
+    internal var membersInNameOrder: [(key: String, value: IETF.RFC.`8259`.Value)] {
+        let precedes = { (lhs: Element, rhs: Element) in
+            lhs.key.utf8.lexicographicallyPrecedes(rhs.key.utf8)
+        }
+        let isOrdered = !zip(_storage.dropFirst(), _storage).contains { precedes($0, $1) }
+        return isOrdered ? _storage : _storage.sorted(by: precedes)
+    }
+}
+
+extension IETF.RFC.`8259`.Object {
+
     public var repeatedNames: [String] {
         var reported: [Name: Bool] = [:]
         var repeated: [String] = []
