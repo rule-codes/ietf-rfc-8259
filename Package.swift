@@ -11,7 +11,14 @@ let package = Package(
         .visionOS(.v27),
     ],
     products: [
-        .library(name: "IETF RFC 8259", targets: ["IETF RFC 8259"])
+        .library(name: "IETF RFC 8259", targets: ["IETF RFC 8259"]),
+        .library(name: "IETF RFC 8259 YAML", targets: ["IETF RFC 8259 YAML"]),
+    ],
+    traits: [
+        .trait(
+            name: "YAML",
+            description: "IETF RFC 8259 YAML: a YAML document read as a JSON value"
+        )
     ],
     dependencies: [
         .package(url: "https://github.com/rule-codes/ietf-rfc", branch: "main"),
@@ -42,6 +49,7 @@ let package = Package(
         .package(url: "https://github.com/rule-codes/ordinal", branch: "main"),
         .package(url: "https://github.com/rule-codes/cardinal", branch: "main"),
         .package(url: "https://github.com/rule-codes/byte", branch: "main"),
+        .package(url: "https://github.com/rule-codes/yaml", branch: "main"),
     ],
     targets: [
         .target(
@@ -56,6 +64,20 @@ let package = Package(
                 .product(name: "Text", package: "text"),
                 .product(name: "Ordinal", package: "ordinal"),
                 .product(name: "Cardinal", package: "cardinal"),
+                .product(name: "Byte", package: "byte"),
+            ]
+        ),
+        .target(
+            name: "IETF RFC 8259 YAML",
+            dependencies: [
+                .target(name: "IETF RFC 8259"),
+                .product(name: "YAML", package: "yaml", condition: .when(traits: ["YAML"])),
+            ]
+        ),
+        .testTarget(
+            name: "IETF RFC 8259 YAML Tests",
+            dependencies: [
+                .target(name: "IETF RFC 8259 YAML"),
                 .product(name: "Byte", package: "byte"),
             ]
         ),

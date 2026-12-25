@@ -10,10 +10,16 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 
 - `.package(url: "https://github.com/rule-codes/ietf-rfc-8259", branch: "main")`
 - `.product(name: "IETF RFC 8259", package: "ietf-rfc-8259")`
+- `.product(name: "IETF RFC 8259 YAML", package: "ietf-rfc-8259")`, which needs `traits: ["YAML"]` on the `.package` line
 
 ## Products
 
 - `IETF RFC 8259` (library)
+- `IETF RFC 8259 YAML` (library), which reads one YAML 1.2 document as a JSON value: `IETF.RFC.8259.Value(yaml:)`. It refuses what a JSON value cannot hold without loss
+
+## Traits
+
+- `YAML`
 
 ## Platforms
 
