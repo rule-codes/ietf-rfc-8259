@@ -71,5 +71,29 @@ extension IETF.RFC.`8259`.Value {
             let value = try #require(IETF.RFC.`8259`.Value(utf8: Data("\"x\"".utf8)))
             #expect(value.foundation as? String == "x")
         }
+
+        @Test(arguments: [
+            "{}", "[]", "[[],{}]", "[1,[2,[3,[]]],{}]", #"{"a":[{"b":1,"c":[true,null]}],"d":{}}"#,
+            #"["\n\u00e9\ud83d\ude00x"]"#, #"{"\u0061":"é"}"#, " [ 1 , \"two\" ] ",
+        ])
+        func `a container read straight from tokens is the one Foundation reads`(_ text: String) throws {
+            let object = try #require(IETF.RFC.`8259`.Value.foundation(utf8: Data(text.utf8)))
+            #expect(Self.shown(object) == Self.shown(try JSONSerialization.jsonObject(with: Data(text.utf8))))
+        }
+
+        @Test(arguments: [
+            "", "1", "\"x\"", "[1,]", "{\"a\":1,}", "[1 2]", "[1]x", "[1][1]", "[}", "{]", "[", "]", "[[1]", "{\"a\"}",
+            "{\"a\":}", "{1:2}", "[:]", "[,1]", "{\"a\":1,\"a\":2}", "{\"é\":1,\"e\u{301}\":2}", "[12345678901234567]",
+            "[1e400]", #"["\ud800"]"#, #"["\udc00\ud800"]"#, "\u{FEFF}[1]", "[\"a\tb\"]", "[01]",
+        ])
+        func `a text where Foundation chooses or refuses gives no container`(_ text: String) {
+            #expect(IETF.RFC.`8259`.Value.foundation(utf8: Data(text.utf8)) == nil)
+        }
+
+        @Test func `nesting ends at the reader's limit`() {
+            let text = { (depth: Int) in Data((String(repeating: "[", count: depth) + String(repeating: "]", count: depth)).utf8) }
+            #expect(IETF.RFC.`8259`.Value.foundation(utf8: text(512)) != nil)
+            #expect(IETF.RFC.`8259`.Value.foundation(utf8: text(513)) == nil)
+        }
     }
 }

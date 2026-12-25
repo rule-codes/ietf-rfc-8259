@@ -124,11 +124,7 @@ public func _lexString(
 
         case .reverseSlant:
             scanner.advance()
-            let escapeBytes = try _lexEscape(scanner: &scanner)
-            for b in escapeBytes {
-                if b > 0x7F { isASCII = false }
-                scratch.append(b)
-            }
+            if try _lexEscape(scanner: &scanner, into: &scratch) { isASCII = false }
 
         case .nul...ASCII.Code.us:
             throw .invalidString(
@@ -151,8 +147,9 @@ public func _lexString(
 
 @inlinable
 package func _lexEscape(
-    scanner: inout Lexer.Scanner
-) throws(IETF.RFC.`8259`.Error) -> [UInt8] {
+    scanner: inout Lexer.Scanner,
+    into scratch: inout [UInt8]
+) throws(IETF.RFC.`8259`.Error) -> Bool {
 
     guard let escaped: Byte = scanner.peek() else {
         throw .unexpectedEndOfInput(
@@ -169,15 +166,15 @@ package func _lexEscape(
         )
     }
     switch code {
-    case .quotationMark: return [ASCII.Code.quotationMark.underlying]
-    case .reverseSlant: return [ASCII.Code.reverseSlant.underlying]
-    case .solidus: return [ASCII.Code.solidus.underlying]
-    case .b: return [ASCII.Code.bs.underlying]
-    case .f: return [ASCII.Code.ff.underlying]
-    case .n: return [ASCII.Code.lf.underlying]
-    case .r: return [ASCII.Code.cr.underlying]
-    case .t: return [ASCII.Code.htab.underlying]
-    case .u: return try _lexUnicodeEscape(scanner: &scanner)
+    case .quotationMark: scratch.append(ASCII.Code.quotationMark.underlying)
+    case .reverseSlant: scratch.append(ASCII.Code.reverseSlant.underlying)
+    case .solidus: scratch.append(ASCII.Code.solidus.underlying)
+    case .b: scratch.append(ASCII.Code.bs.underlying)
+    case .f: scratch.append(ASCII.Code.ff.underlying)
+    case .n: scratch.append(ASCII.Code.lf.underlying)
+    case .r: scratch.append(ASCII.Code.cr.underlying)
+    case .t: scratch.append(ASCII.Code.htab.underlying)
+    case .u: return try _lexUnicodeEscape(scanner: &scanner, into: &scratch)
 
     default:
         throw .invalidString(
@@ -185,38 +182,15 @@ package func _lexEscape(
             reason: .invalidEscape(code)
         )
     }
+    return false
 }
 
 @inlinable
 package func _lexUnicodeEscape(
-    scanner: inout Lexer.Scanner
-) throws(IETF.RFC.`8259`.Error) -> [UInt8] {
-    var hex: [ASCII.Code] = []
-    hex.reserveCapacity(4)
-
-    for _ in 0..<4 {
-        guard let code = scanner.upcoming() else {
-            throw .invalidString(
-                at: _position(at: scanner.position, scanner: scanner),
-                reason: .invalidUnicodeEscape
-            )
-        }
-        guard code.isHexDigit else {
-            throw .invalidString(
-                at: _position(at: scanner.position, scanner: scanner),
-                reason: .invalidUnicodeEscape
-            )
-        }
-        hex.append(code)
-        scanner.advance()
-    }
-
-    guard let codePoint = _parseHex(hex) else {
-        throw .invalidString(
-            at: _position(at: scanner.position, scanner: scanner),
-            reason: .invalidUnicodeEscape
-        )
-    }
+    scanner: inout Lexer.Scanner,
+    into scratch: inout [UInt8]
+) throws(IETF.RFC.`8259`.Error) -> Bool {
+    var codePoint = try _lexCodeUnit(scanner: &scanner)
 
     if codePoint >= 0xD800 && codePoint <= 0xDBFF {
         guard let rs = scanner.upcoming(), rs == .reverseSlant else {
@@ -234,36 +208,14 @@ package func _lexUnicodeEscape(
         }
         scanner.advance()
 
-        var lowHex: [ASCII.Code] = []
-        lowHex.reserveCapacity(4)
-        for _ in 0..<4 {
-            guard let code = scanner.upcoming(), code.isHexDigit else {
-                throw .invalidString(
-                    at: _position(at: scanner.position, scanner: scanner),
-                    reason: .invalidUnicodeEscape
-                )
-            }
-            lowHex.append(code)
-            scanner.advance()
-        }
-
-        guard let lowCodePoint = _parseHex(lowHex),
-            lowCodePoint >= 0xDC00 && lowCodePoint <= 0xDFFF
-        else {
+        let low = try _lexCodeUnit(scanner: &scanner)
+        guard low >= 0xDC00 && low <= 0xDFFF else {
             throw .invalidString(
                 at: _position(at: scanner.position, scanner: scanner),
                 reason: .invalidUnicodeEscape
             )
         }
-
-        let combined = 0x10000 + ((codePoint - 0xD800) << 10) + (lowCodePoint - 0xDC00)
-        guard let combinedScalar = Unicode.Scalar(combined) else {
-            throw .invalidString(
-                at: _position(at: scanner.position, scanner: scanner),
-                reason: .invalidUnicodeEscape
-            )
-        }
-        return Swift.Array(String(combinedScalar).utf8)
+        codePoint = 0x10000 + ((codePoint - 0xD800) << 10) + (low - 0xDC00)
     }
 
     guard let scalar = Unicode.Scalar(codePoint) else {
@@ -272,16 +224,24 @@ package func _lexUnicodeEscape(
             reason: .invalidUnicodeEscape
         )
     }
-    return Swift.Array(String(scalar).utf8)
+    UTF8.encode(scalar) { scratch.append($0) }
+    return !scalar.isASCII
 }
 
 @inlinable
-package func _parseHex(_ codes: [ASCII.Code]) -> UInt32? {
-    guard codes.count == 4 else { return nil }
+package func _lexCodeUnit(
+    scanner: inout Lexer.Scanner
+) throws(IETF.RFC.`8259`.Error) -> UInt32 {
     var result: UInt32 = 0
-    for code in codes {
-        guard let digit = ASCII.Hexadecimal.value(code) else { return nil }
+    for _ in 0..<4 {
+        guard let code = scanner.upcoming(), let digit = ASCII.Hexadecimal.value(code) else {
+            throw .invalidString(
+                at: _position(at: scanner.position, scanner: scanner),
+                reason: .invalidUnicodeEscape
+            )
+        }
         result = result * 16 + UInt32(digit)
+        scanner.advance()
     }
     return result
 }

@@ -16,7 +16,7 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 ## Products
 
 - `IETF RFC 8259` (library)
-- `IETF RFC 8259 Foundation Integration` (library), which reads UTF-8 `Data` as a JSON value and gives the objects `JSONSerialization` makes of the same text
+- `IETF RFC 8259 Foundation Integration` (library), which reads UTF-8 `Data` as a JSON value and gives the objects `JSONSerialization` makes of the same text, or reads a text that is an array or an object straight into them
 - `IETF RFC 8259 YAML` (library), which reads one YAML 1.2 document as a JSON value: `IETF.RFC.8259.Value(yaml:)`. It refuses what a JSON value cannot hold without loss
 
 ## Traits
