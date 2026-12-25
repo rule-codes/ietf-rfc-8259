@@ -61,6 +61,7 @@ let package = Package(
                 .product(name: "Binary", package: "binary"),
                 .product(name: "Array", package: "array"),
                 .product(name: "ASCII", package: "ascii"),
+                .product(name: "ASCII Grammar", package: "ascii"),
                 .product(name: "Text", package: "text"),
                 .product(name: "Ordinal", package: "ordinal"),
                 .product(name: "Cardinal", package: "cardinal"),
