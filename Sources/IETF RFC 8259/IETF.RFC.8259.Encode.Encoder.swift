@@ -219,7 +219,7 @@ extension IETF.RFC.`8259`.Encode.Encoder {
         buffer.append(ASCII.Code.leftBracket.underlying)
 
         guard depth < limit else {
-            throw .depthExceeded(maxDepth: limit)
+            throw .depthExceeded(maxDepth: Cardinal(UInt(limit)))
         }
         depth += 1
 
@@ -256,7 +256,7 @@ extension IETF.RFC.`8259`.Encode.Encoder {
         buffer.append(ASCII.Code.leftBrace.underlying)
 
         guard depth < limit else {
-            throw .depthExceeded(maxDepth: limit)
+            throw .depthExceeded(maxDepth: Cardinal(UInt(limit)))
         }
         depth += 1
 

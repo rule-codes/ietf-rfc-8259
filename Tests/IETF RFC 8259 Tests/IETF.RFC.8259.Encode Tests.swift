@@ -70,6 +70,18 @@ extension `IETF.RFC.8259.Encode Tests`.Test.`Edge Case` {
         let error = #expect(throws: IETF.RFC.`8259`.Encode.Error.self) { try encoder.encode([[[1]]], into: &buffer) }
         #expect(error?.description == "JSON encoding exceeded maximum depth of 1")
     }
+
+    @Test(arguments: [2, 513] as [Int])
+    func `the encoder writes as many levels as its limit and refuses one more`(limit: Int) throws {
+        let levels = try Cardinal(limit)
+        var encoder = IETF.RFC.`8259`.Encode.Encoder(options: .init(), maxDepth: levels)
+        var buffer: [UInt8] = []
+        try encoder.encode(Self.nested(limit), into: &buffer)
+
+        #expect(throws: IETF.RFC.`8259`.Encode.Error.depthExceeded(maxDepth: levels)) {
+            try encoder.encode(Self.nested(limit + 1), into: &buffer)
+        }
+    }
 }
 
 extension `IETF.RFC.8259.Encode Tests`.Test.`Edge Case` {

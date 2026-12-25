@@ -41,6 +41,7 @@ let package = Package(
         ),
         .package(url: "https://github.com/rule-codes/ordinal", branch: "main"),
         .package(url: "https://github.com/rule-codes/cardinal", branch: "main"),
+        .package(url: "https://github.com/rule-codes/byte", branch: "main"),
     ],
     targets: [
         .target(
@@ -55,12 +56,16 @@ let package = Package(
                 .product(name: "Text", package: "text"),
                 .product(name: "Ordinal", package: "ordinal"),
                 .product(name: "Cardinal", package: "cardinal"),
+                .product(name: "Byte", package: "byte"),
             ]
         ),
         .testTarget(
             name: "IETF RFC 8259 Tests",
             dependencies: [
-                .target(name: "IETF RFC 8259")
+                .target(name: "IETF RFC 8259"),
+                .product(name: "Byte", package: "byte"),
+                .product(name: "Lexer", package: "lexer"),
+                .product(name: "Ordinal", package: "ordinal"),
             ]
         ),
     ],
