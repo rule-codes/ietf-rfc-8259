@@ -1,6 +1,6 @@
 extension IETF.RFC.`8259`.Encode.Options {
 
-    @frozen public struct Indent: Hashable, Sendable {
+    @frozen public struct Indent: Hashable {
 
         public let bytes: [UInt8]
 

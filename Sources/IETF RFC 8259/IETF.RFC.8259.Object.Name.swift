@@ -1,6 +1,6 @@
 extension IETF.RFC.`8259`.Object {
 
-    @frozen public struct Name: Sendable {
+    @frozen public struct Name {
         public let text: String
 
         @inlinable
