@@ -24,9 +24,8 @@ extension IETF.RFC.`8259`.Number.Original {
     }
 
     public init?(utf8 text: Swift::String) {
-        let bytes = text.utf8.map(Byte.init(bitPattern:))
-        guard Self.isNumber(bytes.span) else { return nil }
-        self.init(unchecked: bytes.span)
+        guard let original = text.utf8Span.span.bytes({ Self($0) }) else { return nil }
+        self = original
     }
 
     public init?(_ bytes: borrowing Swift::Span<Byte>) {

@@ -42,5 +42,16 @@
                 Benchmark.consume(IETF.RFC.`8259`.Value(dictionaryLiteral: ("a", value)))
             }
         }
+
+        @Test
+        func `the description of a JSON reading error`() throws {
+            let failure = try #require(throws: IETF.RFC.`8259`.Error.self) {
+                try IETF.RFC.`8259`.Decode.parse([.init(bitPattern: 0x7D)])
+            }
+            // CEILING: the position writes its own string, and the message takes new storage as its parts join it.
+            Self.record("IETF.RFC.`8259`.Error.description", expected: 5) {
+                Benchmark.consume(failure.description)
+            }
+        }
     }
 #endif

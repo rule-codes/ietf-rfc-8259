@@ -9,9 +9,8 @@ extension IETF.RFC.`8259`.Encode.Options {
         }
 
         public init?(_ text: Swift::String) {
-            let bytes = Swift::Array(text.utf8)
-            guard bytes.allSatisfy({ $0 == 0x20 || $0 == 0x09 || $0 == 0x0A || $0 == 0x0D }) else { return nil }
-            self.bytes = bytes
+            guard text.utf8.allSatisfy({ $0 == 0x20 || $0 == 0x09 || $0 == 0x0A || $0 == 0x0D }) else { return nil }
+            self.bytes = Swift::Array(text.utf8)
         }
     }
 }
