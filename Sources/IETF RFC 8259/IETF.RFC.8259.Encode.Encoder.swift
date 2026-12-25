@@ -1,4 +1,5 @@
 public import ASCII
+public import Cardinal
 
 extension IETF.RFC.`8259`.Encode {
 
@@ -16,8 +17,8 @@ extension IETF.RFC.`8259`.Encode {
         let limit: Int
 
         @inlinable
-        public init(options: Options, maxDepth: Int = 512) {
-            self.limit = maxDepth
+        public init(options: Options, maxDepth: Cardinal = 512) {
+            self.limit = Int(clamping: maxDepth.rawValue)
             self.options = options
             self.indent = options.prettyPrint ? options.indent.bytes : []
             self.depth = 0

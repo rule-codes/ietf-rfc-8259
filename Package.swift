@@ -40,6 +40,7 @@ let package = Package(
             branch: "main"
         ),
         .package(url: "https://github.com/rule-codes/ordinal", branch: "main"),
+        .package(url: "https://github.com/rule-codes/cardinal", branch: "main"),
     ],
     targets: [
         .target(
@@ -53,6 +54,7 @@ let package = Package(
                 .product(name: "ASCII", package: "ascii"),
                 .product(name: "Text", package: "text"),
                 .product(name: "Ordinal", package: "ordinal"),
+                .product(name: "Cardinal", package: "cardinal"),
             ]
         ),
         .testTarget(
