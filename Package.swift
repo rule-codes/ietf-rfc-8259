@@ -12,6 +12,10 @@ let package = Package(
     ],
     products: [
         .library(name: "IETF RFC 8259", targets: ["IETF RFC 8259"]),
+        .library(
+            name: "IETF RFC 8259 Foundation Integration",
+            targets: ["IETF RFC 8259 Foundation Integration"]
+        ),
         .library(name: "IETF RFC 8259 YAML", targets: ["IETF RFC 8259 YAML"]),
     ],
     traits: [
@@ -69,10 +73,24 @@ let package = Package(
             ]
         ),
         .target(
+            name: "IETF RFC 8259 Foundation Integration",
+            dependencies: [
+                .target(name: "IETF RFC 8259"),
+                .product(name: "Byte", package: "byte"),
+            ]
+        ),
+        .target(
             name: "IETF RFC 8259 YAML",
             dependencies: [
                 .target(name: "IETF RFC 8259"),
                 .product(name: "YAML", package: "yaml", condition: .when(traits: ["YAML"])),
+            ]
+        ),
+        .testTarget(
+            name: "IETF RFC 8259 Foundation Integration Tests",
+            dependencies: [
+                .target(name: "IETF RFC 8259"),
+                .target(name: "IETF RFC 8259 Foundation Integration"),
             ]
         ),
         .testTarget(
