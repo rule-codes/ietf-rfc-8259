@@ -107,6 +107,32 @@ extension IETF.RFC.`8259`.Value {
             }
         }
 
+        @Test(
+            arguments: [
+                [0xFF, 0xFE], [0xFE, 0xFF], [0xFF, 0xFE, 0x31], [0xFF, 0xFE, 0x31, 0x00, 0x32], [0xFF, 0xFE, 0x00, 0xD8],
+                [0x00, 0x00, 0xFE, 0xFF], [0x00, 0x00, 0xFE, 0xFF, 0x31], [0x00, 0x00, 0xFE, 0xFF, 0x00, 0x11, 0x00, 0x00],
+                [0x00, 0x00, 0x00, 0x31], [0x31, 0x00, 0x00, 0x00], [0x5B, 0x00, 0x5D, 0x00], [0x5B, 0x00, 0x5D, 0x00, 0x00],
+            ] as [[UInt8]]
+        )
+        func `a short or broken UTF-16 or UTF-32 text is taken as Foundation takes it`(_ octets: [UInt8]) {
+            #expect(Self.disagreements(Data(octets)) == [])
+        }
+
+        @Test(arguments: [
+            #"["\x"#, #"["\x""#, #""\x"#, #"["\x\"]"#, "[\"\\x\u{01}\"]", #"["\u12"#, #"{"a\x":1}"#, "-1e400",
+            "[-1.8e308]", "[-12345678901234567e400]", "[-1234567890123456789e400]",
+        ])
+        func `an unterminated string or a number too small is taken as Foundation takes it`(_ text: String) {
+            #expect(Self.disagreements(Data(text.utf8)) == [])
+        }
+
+        @Test(arguments: [
+            #"["a","a",""]"#, #"{"a":"a","b":"zz"}"#, #"["é","é","é\n","é\n"]"#, #"[{"k":"v"},{"k":"v"}]"#,
+        ])
+        func `a string is mutable where Foundation's is`(_ text: String) {
+            #expect(Self.disagreements(Data(text.utf8)) == [])
+        }
+
         private static func depth(_ read: () throws -> Any) -> String {
             do throws(any Swift.Error) {
                 var object = try read()

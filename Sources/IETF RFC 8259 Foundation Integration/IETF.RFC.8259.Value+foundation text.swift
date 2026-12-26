@@ -45,7 +45,7 @@ extension IETF.RFC.`8259`.Value {
         return (1, true, 0)
     }
 
-    private static func utf8(_ octets: Data, width: Int, bigEndian: Bool) -> Data? {
+    static func utf8(_ octets: Data, width: Int, bigEndian: Bool) -> Data? {
         guard octets.count.isMultiple(of: width) else { return nil }
 
         var units: [UInt32] = []

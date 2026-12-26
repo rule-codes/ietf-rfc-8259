@@ -7,6 +7,7 @@ extension IETF.RFC.`8259`.Value {
         private let octets: [UInt8]
         private let options: JSONSerialization.ReadingOptions
         private var position = 0
+        private var seen: Set<[UInt8]> = []
 
         private init(
             _ octets: [UInt8],
@@ -34,7 +35,24 @@ extension IETF.RFC.`8259`.Value.Apple {
             )
         }
         let head = [UInt8](text.prefix(4))
-        if head == [0xEF, 0xBB, 0xBF] {
+        let encoding: (width: Int, bigEndian: Bool)?
+        var mark = 0
+        if head.starts(with: [0xEF, 0xBB, 0xBF]) {
+            encoding = nil
+            mark = 3
+        } else if head == [0, 0, 0xFE, 0xFF] {
+            encoding = (4, true)
+            mark = 4
+        } else if head.starts(with: [0xFE, 0xFF]) {
+            encoding = (2, true)
+            mark = 2
+        } else if head.starts(with: [0xFF, 0xFE]) {
+            encoding = (2, false)
+            mark = 2
+        } else {
+            encoding = unmarked(head, count: text.count)
+        }
+        if mark > 0, text.count == mark {
             throw failure(
                 options.contains(.fragmentsAllowed)
                     ? "Invalid value"
@@ -43,42 +61,48 @@ extension IETF.RFC.`8259`.Value.Apple {
                 at: 0
             )
         }
-        let encoding: Swift.String.Encoding?
-        var mark = 0
-        if head.starts(with: [0xEF, 0xBB, 0xBF]) {
-            encoding = nil
-            mark = 3
-        } else if head == [0, 0, 0xFE, 0xFF] {
-            encoding = .utf32BigEndian
-            mark = 4
-        } else if head.starts(with: [0xFE, 0xFF]) {
-            encoding = .utf16BigEndian
-            mark = 2
-        } else if head.starts(with: [0xFF, 0xFE]) {
-            encoding = .utf16LittleEndian
-            mark = 2
-        } else {
-            encoding = unmarked(head, count: text.count)
-        }
 
         guard let encoding else {
             var reading = Self([UInt8](text), from: mark, options: options)
             return try reading.value()
         }
-        guard let decoded = Swift.String(data: Data(text.dropFirst(mark)), encoding: encoding) else {
-            throw failure("Unable to convert data to string", in: [], at: 0)
-        }
-        var reading = Self([UInt8](decoded.utf8), from: 0, options: options)
+        var reading = Self(
+            try decoded(text.dropFirst(mark), width: encoding.width, bigEndian: encoding.bigEndian),
+            from: 0,
+            options: options
+        )
         return try reading.value()
     }
 
-    private static func unmarked(_ head: [UInt8], count: Int) -> Swift.String.Encoding? {
-        guard head.count == 4 else { return nil }
-        if head[0] == 0, head[1] == 0, head[2] == 0 { return .utf32BigEndian }
-        if head[1] == 0, head[2] == 0, head[3] == 0 { return .utf32LittleEndian }
+    private static func decoded(
+        _ text: Data,
+        width: Int,
+        bigEndian: Bool
+    ) throws(NSError) -> [UInt8] {
+        let whole = text.count - text.count % width
+        if whole > 0 {
+            let units = text.prefix(whole)
+            if let octets = IETF.RFC.`8259`.Value.utf8(units, width: width, bigEndian: bigEndian) {
+                return [UInt8](octets)
+            }
+            if width == 2 { return [] }
+        }
+        throw NSError(
+            domain: NSCocoaErrorDomain,
+            code: CocoaError.propertyListReadCorrupt.rawValue,
+            userInfo: [
+                NSDebugDescriptionErrorKey:
+                    "Unable to convert data to a string using the detected encoding. The data may be corrupt."
+            ]
+        )
+    }
+
+    private static func unmarked(_ head: [UInt8], count: Int) -> (width: Int, bigEndian: Bool)? {
         guard count > 4 else { return nil }
-        if head[0] == 0, head[2] == 0 { return .utf16BigEndian }
-        if head[1] == 0, head[3] == 0 { return .utf16LittleEndian }
+        if head[0] == 0, head[1] == 0, head[2] == 0 { return (4, true) }
+        if head[1] == 0, head[2] == 0, head[3] == 0 { return (4, false) }
+        if head[0] == 0, head[2] == 0 { return (2, true) }
+        if head[1] == 0, head[3] == 0 { return (2, false) }
         return nil
     }
 
@@ -161,7 +185,7 @@ extension IETF.RFC.`8259`.Value.Apple {
                 value = finished(container)
 
             case UInt8(ascii: "\""):
-                value = try string()
+                value = try leaf()
 
             case UInt8(ascii: "t"):
                 try literal("true")
@@ -253,7 +277,11 @@ extension IETF.RFC.`8259`.Value.Apple {
         guard octets[position] == UInt8(ascii: "\"") else {
             throw failure("No string key for value in object", at: position)
         }
-        let name = try string()
+        let start = position + 1
+        let (name, isEscaped) = try string()
+        if options.contains(.mutableLeaves), !isEscaped {
+            seen.insert([UInt8](octets[start..<position - 1]))
+        }
         try separator()
         guard octets[position] == UInt8(ascii: ":") else {
             throw failure("No value for key in object", at: position)
@@ -277,34 +305,51 @@ extension IETF.RFC.`8259`.Value.Apple {
 
 extension IETF.RFC.`8259`.Value.Apple {
 
-    private mutating func string() throws(NSError) -> Swift.String {
-        let quote = position
-        position += 1
-        var result = ""
-        var start = position
-        while position < octets.count {
-            switch octets[position] {
-            case UInt8(ascii: "\""):
-                result += try text(start..<position, quote: quote)
-                position += 1
-                return result
+    private mutating func leaf() throws(NSError) -> Any {
+        let isMutable = options.contains(.mutableLeaves)
+        let start = position + 1
+        let (text, isEscaped) = try string()
+        guard isMutable else { return text }
+        let isRepeated = !isEscaped && !seen.insert([UInt8](octets[start..<position - 1])).inserted
+        return text.isEmpty || isEscaped || isRepeated ? NSMutableString(string: text) : text
+    }
 
-            case 0...31:
-                throw failure("Unescaped control character", at: position)
-
-            case UInt8(ascii: "\\"):
-                guard position + 1 < octets.count else {
-                    throw failure("Unterminated string", at: quote)
-                }
-                result += try text(start..<position, quote: quote)
-                result.unicodeScalars.append(try escape(quote: quote))
-                start = position
-
-            default:
-                position += 1
+    private func closing(_ quote: Int) throws(NSError) -> Int {
+        guard quote + 1 < octets.count else {
+            throw failure("Unexpected end of file during string parse", at: quote)
+        }
+        var index = quote + 1
+        while index < octets.count {
+            switch octets[index] {
+            case UInt8(ascii: "\""): return index
+            case 0...31: throw failure("Unescaped control character", at: index)
+            case UInt8(ascii: "\\"): index += 2
+            default: index += 1
             }
         }
         throw failure("Unterminated string", at: quote)
+    }
+
+    private mutating func string() throws(NSError) -> (text: Swift.String, isEscaped: Bool) {
+        let quote = position
+        let end = try closing(quote)
+        position += 1
+        var result = ""
+        var start = position
+        var isEscaped = false
+        while position < end {
+            guard octets[position] == UInt8(ascii: "\\") else {
+                position += 1
+                continue
+            }
+            result += try text(start..<position, quote: quote)
+            result.unicodeScalars.append(try escape(quote: quote))
+            start = position
+            isEscaped = true
+        }
+        result += try text(start..<end, quote: quote)
+        position = end + 1
+        return (result, isEscaped)
     }
 
     private func text(_ range: Range<Int>, quote: Int) throws(NSError) -> Swift.String {
@@ -458,7 +503,7 @@ extension IETF.RFC.`8259`.Value.Apple {
             guard let decimal = Decimal(string: text), decimal.isFinite else { return nil }
             return NSDecimalNumber(decimal: decimal)
         }
-        guard let value = Double(text), value.isFinite else { return nil }
+        guard let value = Double(text), value != .infinity else { return nil }
         return NSNumber(value: value)
     }
 }
