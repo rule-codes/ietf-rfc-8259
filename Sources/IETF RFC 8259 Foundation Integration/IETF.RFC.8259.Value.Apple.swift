@@ -173,6 +173,9 @@ extension IETF.RFC.`8259`.Value.Apple {
             var value: Any
             switch octets[position] {
             case UInt8(ascii: "["), UInt8(ascii: "{"):
+                guard open.count < 513 else {
+                    throw failure("Too many nested arrays or dictionaries", at: position)
+                }
                 var container = Container(isObject: octets[position] == UInt8(ascii: "{"))
                 position += 1
                 try advance()
@@ -334,29 +337,24 @@ extension IETF.RFC.`8259`.Value.Apple {
         let quote = position
         let end = try closing(quote)
         position += 1
-        var result = ""
+        var result: [UInt8] = []
         var start = position
-        var isEscaped = false
         while position < end {
             guard octets[position] == UInt8(ascii: "\\") else {
                 position += 1
                 continue
             }
-            result += try text(start..<position, quote: quote)
-            result.unicodeScalars.append(try escape(quote: quote))
+            result += octets[start..<position]
+            result += Swift.String(try escape(quote: quote)).utf8
             start = position
-            isEscaped = true
         }
-        result += try text(start..<end, quote: quote)
-        position = end + 1
-        return (result, isEscaped)
-    }
-
-    private func text(_ range: Range<Int>, quote: Int) throws(NSError) -> Swift.String {
-        guard let text = Swift.String(bytes: octets[range], encoding: .utf8) else {
+        let isEscaped = start > quote + 1
+        result += octets[start..<end]
+        guard let text = Swift.String(bytes: result, encoding: .utf8) else {
             throw failure("Unable to convert data to string", at: quote)
         }
-        return text
+        position = end + 1
+        return (text, isEscaped)
     }
 
     private mutating func escape(quote: Int) throws(NSError) -> Unicode.Scalar {
