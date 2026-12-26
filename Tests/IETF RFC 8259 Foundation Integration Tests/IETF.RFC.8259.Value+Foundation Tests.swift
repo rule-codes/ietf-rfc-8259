@@ -95,5 +95,44 @@ extension IETF.RFC.`8259`.Value {
             #expect(IETF.RFC.`8259`.Value.foundation(utf8: text(512)) != nil)
             #expect(IETF.RFC.`8259`.Value.foundation(utf8: text(513)) == nil)
         }
+
+        private static let examples = [
+            #"{"Image":{"Width":800,"Height":600,"Title":"View from 15th Floor","IDs":[116,943,234,38793]}}"#,
+            #"[{"precision":"zip","Latitude":37.7668,"City":"SAN FRANCISCO"}]"#,
+            #"["é€😀"]"#, "[]", "{}",
+        ]
+
+        private static let encodings: [String.Encoding] = [
+            .utf8, .utf16BigEndian, .utf16LittleEndian, .utf32BigEndian, .utf32LittleEndian,
+        ]
+
+        private static func mark(_ encoding: String.Encoding) -> Data {
+            "\u{FEFF}".data(using: encoding)!
+        }
+
+        @Test(arguments: examples)
+        func `a text in another encoding is read as Foundation reads it`(_ text: String) throws {
+            for encoding in Self.encodings {
+                let plain = try #require(text.data(using: encoding))
+                let marked = encoding == .utf8 ? plain : Self.mark(encoding) + plain
+                for data in [plain, marked] {
+                    let object = try #require(IETF.RFC.`8259`.Value.foundation(text: data))
+                    #expect(Self.shown(object) == Self.shown(try JSONSerialization.jsonObject(with: data)))
+                    let value = try #require(IETF.RFC.`8259`.Value(text: data)?.foundation)
+                    #expect(Self.shown(value) == Self.shown(object))
+                }
+            }
+        }
+
+        @Test(
+            arguments: [
+                [0x00, 0x5B, 0x00], [0x5B, 0x00, 0x5D], [0xFF, 0xFE, 0x5B, 0x00, 0x00, 0xD8, 0x5D, 0x00],
+                [0x00, 0x00, 0x00, 0x5B, 0x00, 0x11, 0x00, 0x00], [0x00, 0x00, 0x00, 0x5B, 0x00],
+            ] as [[UInt8]]
+        )
+        func `a broken text in another encoding gives nothing`(_ octets: [UInt8]) {
+            #expect(IETF.RFC.`8259`.Value.foundation(text: Data(octets)) == nil)
+            #expect(IETF.RFC.`8259`.Value(text: Data(octets)) == nil)
+        }
     }
 }
