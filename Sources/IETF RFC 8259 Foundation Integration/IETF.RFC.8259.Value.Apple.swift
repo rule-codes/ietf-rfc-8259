@@ -315,6 +315,9 @@ extension IETF.RFC.`8259`.Value.Apple {
     }
 
     private func closing(_ quote: Int) throws(NSError) -> Int {
+        guard quote + 1 < octets.count else {
+            throw failure("Unexpected end of file during string parse", at: quote)
+        }
         var index = quote + 1
         while index < octets.count {
             switch octets[index] {

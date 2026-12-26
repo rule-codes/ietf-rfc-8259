@@ -65,6 +65,7 @@ extension IETF.RFC.`8259`.Value.Apple {
             ("\n\n", "JSON text did not have any content around line 3, column 0."),
             ("[\r1\r x]", "Badly formed array around line 3, column 1."),
             ("[\r\n x]", "Invalid value around line 2, column 1."),
+            ("{\"", "Unexpected end of file during string parse around line 1, column 1."),
             ("[\"a", "Unterminated string around line 1, column 1."),
             ("[\"\\u12\"]", "Unterminated string around line 1, column 1."),
             ("[\"\\u12xz\"]", "Invalid hex digit in unicode escape sequence around line 1, column 6."),
