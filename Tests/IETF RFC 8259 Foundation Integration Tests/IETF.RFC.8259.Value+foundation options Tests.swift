@@ -52,9 +52,17 @@ extension IETF.RFC.`8259`.Value {
             [], .fragmentsAllowed, .mutableContainers, [.mutableLeaves, .fragmentsAllowed],
         ]
 
+        private static func trace(_ step: String) {
+            FileHandle.standardError.write(Data("TRACE \(step)\n".utf8))
+        }
+
         private static func disagreements(_ data: Data) -> [String] {
             options.compactMap { options in
+                if data.contains(0) || data.first == 0xFF || data.first == 0xFE {
+                    trace("Foundation \([UInt8](data)) \(options.rawValue)")
+                }
                 let expected = outcome { try JSONSerialization.jsonObject(with: data, options: options) }
+                if data.contains(0) || data.first == 0xFF || data.first == 0xFE { trace("here") }
                 let given = outcome { try IETF.RFC.`8259`.Value.foundation(text: data, options: options) }
                 return expected == given
                     ? nil : "\([UInt8](data)) \(options.rawValue): Foundation \(expected), here \(given)"
