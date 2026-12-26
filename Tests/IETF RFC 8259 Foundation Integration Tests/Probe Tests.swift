@@ -432,7 +432,7 @@ struct Writer {
         #endif
     }
 
-    static func texts(_ lines: inout [String]) {
+    static func texts(_ slice: Int) -> [String: (Int, String)] {
         var found: [String: (Int, String)] = [:]
         func compare(_ data: Data, _ options: JSONSerialization.ReadingOptions, _ name: String) {
             let octets = [UInt8](data)
@@ -446,7 +446,7 @@ struct Writer {
             let key = form(apple) + " / " + form(here)
             if let old = found[key] { found[key] = (old.0 + 1, old.1.count <= example.count ? old.1 : example) } else { found[key] = (1, example) }
         }
-        for number in 0..<15_000 {
+        for number in stride(from: slice, to: 15_000, by: 4) {
             var random = Random(seed: 1 &* 0x2545_F491_4F6C_DD1D &+ UInt64(number))
             random = Random(seed: random.next())
             var other = random
@@ -454,18 +454,44 @@ struct Writer {
             let document = Second.Document(&other)
             compare(document.data, JSONSerialization.ReadingOptions(rawValue: document.options & 7), "second \(number)")
         }
-        for (key, value) in found.sorted(by: { $0.value.0 > $1.value.0 }).prefix(40) { lines.append("T \(value.0) x \(key)\n      \(value.1)") }
+        return found
     }
 
-    @Test func probe() {
-        var lines: [String] = []
-        Self.numbers(&lines)
-        Self.octets(&lines)
-        Self.errors(&lines)
+    static func nesting(_ lines: inout [String]) {
         for text in [String(repeating: "[", count: 514) + String(repeating: "]", count: 514), String(repeating: "[", count: 514), String(repeating: "{\"a\":", count: 513) + "[", String(repeating: "[", count: 513) + " x"] {
-            lines.append("D \(Self.apple([UInt8](text.utf8)).prefix(120)) | \(Self.here([UInt8](text.utf8)).prefix(120))")
+            lines.append("D \(apple([UInt8](text.utf8)).prefix(120)) | \(here([UInt8](text.utf8)).prefix(120))")
         }
-        Self.texts(&lines)
-        Issue.record("\(lines.joined(separator: "\n"))")
+    }
+
+    // Each part is a test of its own, so the parts run side by side; it prints when it ends, on a stack that 513 containers fit in.
+    static func deep<Result: Sendable>(_ part: @escaping @Sendable () -> Result) async -> Result {
+        await withCheckedContinuation { (done: CheckedContinuation<Result, Never>) in
+            let thread = Thread { done.resume(returning: part()) }
+            thread.stackSize = 256 << 20
+            thread.start()
+        }
+    }
+
+    static func show(_ lines: [String]) {
+        FileHandle.standardError.write(Data((lines.joined(separator: "\n") + "\n").utf8))
+        Issue.record("The probe is red on purpose")
+    }
+
+    static func run(_ part: @escaping @Sendable (inout [String]) -> Void) async {
+        show(await deep { var lines: [String] = []; part(&lines); return lines })
+    }
+
+    @Test func partErrors() async { await Self.run { Self.errors(&$0) } }
+    @Test func partNesting() async { await Self.run { Self.nesting(&$0) } }
+    @Test func partNumbers() async { await Self.run { Self.numbers(&$0) } }
+    @Test func partOctets() async { await Self.run { Self.octets(&$0) } }
+    @Test func partTexts() async {
+        let found = await withTaskGroup(of: [String: (Int, String)].self) { group in
+            for slice in 0..<4 { group.addTask { await Self.deep { Self.texts(slice) } } }
+            return await group.reduce(into: [:]) { all, part in
+                all.merge(part) { ($0.0 + $1.0, $0.1.count <= $1.1.count ? $0.1 : $1.1) }
+            }
+        }
+        Self.show(found.sorted { $0.value.0 > $1.value.0 }.prefix(40).map { "T \($0.value.0) x \($0.key)\n      \($0.value.1)" })
     }
 }
