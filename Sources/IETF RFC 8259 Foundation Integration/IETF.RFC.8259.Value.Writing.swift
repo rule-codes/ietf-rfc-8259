@@ -171,7 +171,8 @@ extension IETF.RFC.`8259`.Value.Writing {
         if !members.isEmpty { writeIndent() }
 
         var first = true
-        for (key, value) in try ordered(members.map { (key: $0.key, value: $0.value) }) {
+        let all = members.map { (key: $0.key, value: $0.value) }
+        for (key, value) in try sorted ? ordered(all) : steadied(all) {
             if !first {
                 put(pretty ? ",\n" : ",")
                 writeIndent()
@@ -183,6 +184,12 @@ extension IETF.RFC.`8259`.Value.Writing {
             try write(value)
         }
         close("}")
+    }
+
+    private func steadied(_ all: [(key: AnyHashable, value: Any?)]) -> [(key: AnyHashable, value: Any?)] {
+        all.map { (name: ($0.key as? String ?? "").utf8, member: $0) }
+            .sorted { $0.name.lexicographicallyPrecedes($1.name) }
+            .map(\.member)
     }
 
     private func ordered(_ all: [(key: AnyHashable, value: Any?)]) throws(NSError) -> [(key: AnyHashable, value: Any?)] {

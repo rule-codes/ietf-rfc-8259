@@ -83,6 +83,18 @@ extension IETF.RFC.`8259`.Value {
         }
 
         #if !canImport(Darwin)
+            @Test func `equal objects built in different orders are written alike`() throws {
+                let names = (0..<12).map { "name \($0)" }
+                var texts: Set<Data> = []
+                for round in 0..<200 {
+                    var object: [String: Any] = Dictionary(minimumCapacity: round % 3 * 20)
+                    let turned = names[(round % names.count)...] + names[..<(round % names.count)]
+                    for name in turned { object[name] = ["b": 1, "a": 2, "c": 3] }
+                    texts.insert(try IETF.RFC.`8259`.Value.data(foundation: [object]))
+                }
+                #expect(texts.count == 1)
+            }
+
             @Test func `what is no JSON is refused with Foundation's error`() {
                 #expect(Self.disagreements([Date(timeIntervalSince1970: 0)]) == [])
                 #expect(Self.disagreements([[1: 2]]) == [])
