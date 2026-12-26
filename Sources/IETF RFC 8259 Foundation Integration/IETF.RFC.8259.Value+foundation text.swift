@@ -13,30 +13,36 @@ extension IETF.RFC.`8259`.Value {
         return foundation(utf8: octets)
     }
 
-    private static func utf8(text: Data) -> Data? {
+    static func utf8(text: Data) -> Data? {
+        let (width, bigEndian, mark) = encoding(of: text)
+        guard width > 1 else { return text }
+        return utf8(text.dropFirst(mark), width: width, bigEndian: bigEndian)
+    }
+
+    static func encoding(of text: Data) -> (width: Int, bigEndian: Bool, mark: Int) {
         var head = InlineArray<4, UInt8>(repeating: 0xAA)
         for (offset, octet) in text.prefix(4).enumerated() { head[offset] = octet }
         let count = text.count
 
         if count >= 4 {
             switch (head[0], head[1], head[2], head[3]) {
-            case (0xEF, 0xBB, 0xBF, _): return text
-            case (0, 0, 0xFE, 0xFF): return utf8(text.dropFirst(4), width: 4, bigEndian: true)
-            case (0xFF, 0xFE, 0, 0): return utf8(text.dropFirst(4), width: 4, bigEndian: false)
-            case (0xFF, 0xFE, _, _): return utf8(text.dropFirst(2), width: 2, bigEndian: false)
-            case (0xFE, 0xFF, _, _): return utf8(text.dropFirst(2), width: 2, bigEndian: true)
-            case (0, 0, 0, _): return utf8(text, width: 4, bigEndian: true)
-            case (_, 0, 0, 0): return utf8(text, width: 4, bigEndian: false)
-            case (0, _, 0, _): return utf8(text, width: 2, bigEndian: true)
-            case (_, 0, _, 0): return utf8(text, width: 2, bigEndian: false)
-            default: return text
+            case (0xEF, 0xBB, 0xBF, _): return (1, true, 3)
+            case (0, 0, 0xFE, 0xFF): return (4, true, 4)
+            case (0xFF, 0xFE, 0, 0): return (4, false, 4)
+            case (0xFF, 0xFE, _, _): return (2, false, 2)
+            case (0xFE, 0xFF, _, _): return (2, true, 2)
+            case (0, 0, 0, _): return (4, true, 0)
+            case (_, 0, 0, 0): return (4, false, 0)
+            case (0, _, 0, _): return (2, true, 0)
+            case (_, 0, _, 0): return (2, false, 0)
+            default: return (1, true, 0)
             }
         }
 
-        guard count >= 2 else { return text }
-        if head[0] == 0 { return utf8(text, width: 2, bigEndian: true) }
-        if head[1] == 0 { return utf8(text, width: 2, bigEndian: false) }
-        return text
+        guard count >= 2 else { return (1, true, 0) }
+        if head[0] == 0 { return (2, true, 0) }
+        if head[1] == 0 { return (2, false, 0) }
+        return (1, true, 0)
     }
 
     private static func utf8(_ octets: Data, width: Int, bigEndian: Bool) -> Data? {

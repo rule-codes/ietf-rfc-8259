@@ -16,7 +16,7 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 ## Products
 
 - `IETF RFC 8259` (library)
-- `IETF RFC 8259 Foundation Integration` (library), which reads `Data` in UTF-8, UTF-16 or UTF-32 as a JSON value and gives the objects `JSONSerialization` makes of the same text, or reads a text that is an array or an object straight into them
+- `IETF RFC 8259 Foundation Integration` (library), which reads `Data` in UTF-8, UTF-16 or UTF-32 as a JSON value and gives the objects `JSONSerialization` makes of the same text, or reads a text that is an array or an object straight into them. Where Foundation is not Apple's, `Value.foundation(text:options:)` gives what `JSONSerialization.jsonObject(with:options:)` gives, its errors included
 - `IETF RFC 8259 YAML` (library), which reads one YAML 1.2 document as a JSON value: `IETF.RFC.8259.Value(yaml:)`. It refuses what a JSON value cannot hold without loss
 
 ## Traits
@@ -95,5 +95,6 @@ These are left out:
 - The media type `application/json` of section 11: [ietf-rfc-2045](https://github.com/rule-codes/ietf-rfc-2045) has it as `ContentType.applicationJSON`.
 - The advice of section 12 against `eval()`: code cannot carry it out.
 - The rule of older specifications that a text is an object or an array.
+- On Apple platforms, what `JSONSerialization` gives for a text where it chooses or refuses: its Foundation is closed source and reads such texts otherwise.
 - Encodings other than UTF-8 in `Decode.parse`; `IETF RFC 8259 Foundation Integration` reads UTF-16 and UTF-32, as Foundation does.
 - `Codable` and streaming: [json](https://github.com/rule-codes/json) has them.
