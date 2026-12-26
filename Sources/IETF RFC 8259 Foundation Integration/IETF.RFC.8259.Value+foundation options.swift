@@ -8,7 +8,9 @@
             text: Data,
             options: JSONSerialization.ReadingOptions
         ) throws(NSError) -> Any {
-            if options.isEmpty, let object = foundation(text: text) { return object }
+            if options.subtracting(.fragmentsAllowed).isEmpty, let object = foundation(text: text) {
+                return object
+            }
 
             let (width, bigEndian, mark) = encoding(of: text)
             var octets = [UInt8](text.dropFirst(mark))
