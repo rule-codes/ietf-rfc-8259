@@ -68,6 +68,16 @@ extension `IETF.RFC.8259.Decode Tests`.Test.`Edge Case` {
 
 extension `IETF.RFC.8259.Decode Tests`.Test.`Edge Case` {
 
+    @Test(arguments: [1, 513] as [Int])
+    func `a limit of one's own refuses one level past it`(levels: Int) throws {
+        let limit = Cardinal(UInt(levels))
+        let at = [Byte](utf8: String(repeating: "[", count: levels) + String(repeating: "]", count: levels))
+        _ = try IETF.RFC.`8259`.Decode.parse(at.span, limit: limit)
+
+        let past = [Byte](utf8: String(repeating: "[", count: levels + 1) + String(repeating: "]", count: levels + 1))
+        #expect(throws: IETF.RFC.`8259`.Error.self) { try IETF.RFC.`8259`.Decode.parse(past.span, limit: limit) }
+    }
+
     @Test(arguments: [
         ("[1:2]", IETF.RFC.`8259`.Token.Kind.colon, IETF.RFC.`8259`.Error.Expected.commaOrEnd),
         (#"{"a",1}"#, .comma, .colon),

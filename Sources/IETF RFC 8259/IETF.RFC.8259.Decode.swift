@@ -11,7 +11,15 @@ extension IETF.RFC.`8259`.Decode {
     public static func parse(
         _ bytes: borrowing Swift.Span<Byte>
     ) throws(IETF.RFC.`8259`.Error) -> IETF.RFC.`8259`.Value {
-        var events = Lexer.Pull.Stream<IETF.RFC.`8259`.Pull.Tokens>(bytes, limit: 512)
+        try parse(bytes, limit: 512)
+    }
+
+    @inlinable
+    public static func parse(
+        _ bytes: borrowing Swift.Span<Byte>,
+        limit: Cardinal
+    ) throws(IETF.RFC.`8259`.Error) -> IETF.RFC.`8259`.Value {
+        var events = Lexer.Pull.Stream<IETF.RFC.`8259`.Pull.Tokens>(bytes, limit: limit)
         let value = try self.value(events: &events)
         if try events.next() != nil {
             throw .trailingContent(at: events.position(at: events.position))
