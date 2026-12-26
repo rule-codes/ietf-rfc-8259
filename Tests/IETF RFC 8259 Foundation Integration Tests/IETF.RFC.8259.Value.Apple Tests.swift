@@ -103,6 +103,21 @@ extension IETF.RFC.`8259`.Value.Apple {
             #expect(Self.outcome([UInt8](text.utf8)) == object)
         }
 
+        @Test func `an escape that is refused goes before an octet that is no UTF-8`() {
+            let text = [UInt8]("[\"".utf8) + [0xFF] + [UInt8]("\\x\"]".utf8)
+            #expect(Self.outcome(text) == "Invalid escape sequence around line 1, column 3.")
+        }
+
+        @Test(arguments: [("[", "[", 513), ("{\"a\":", "[", 2565), ("{\"a\":", "{", 2565)])
+        func `the container that would be number 514 is refused`(open: String, last: String, column: Int) {
+            let text = String(repeating: open, count: 513)
+            #expect(
+                Self.outcome([UInt8]((text + last).utf8))
+                    == "Too many nested arrays or dictionaries around line 1, column \(column)."
+            )
+            #expect(!Self.outcome([UInt8](text.utf8)).hasPrefix("Too many"))
+        }
+
         @Test(
             arguments: [
                 ([0x00, 0x5B, 0x00, 0x5D], "JSON text did not start"),

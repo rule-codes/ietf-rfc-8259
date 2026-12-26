@@ -126,6 +126,16 @@ extension IETF.RFC.`8259`.Value {
             #expect(Self.disagreements(Data(text.utf8)) == [])
         }
 
+        @Test(
+            arguments: [
+                [0xFF, 0x5C, 0x78], [0x5C, 0x78, 0xFF], [0xA9], [0x41, 0xA9], [0xC3], [0xC0, 0x80], [0xED, 0xA0, 0x80],
+                [0xFF, 0x0A],
+            ] as [[UInt8]]
+        )
+        func `a string that is no UTF-8 is taken as Foundation takes it`(_ octets: [UInt8]) {
+            #expect(Self.disagreements(Data([0x5B, 0x22] + octets + [0x22, 0x5D])) == [])
+        }
+
         @Test(arguments: [
             #"["a","a",""]"#, #"{"a":"a","b":"zz"}"#, #"["é","é","é\n","é\n"]"#, #"[{"k":"v"},{"k":"v"}]"#,
         ])
@@ -148,7 +158,7 @@ extension IETF.RFC.`8259`.Value {
         }
 
         @Test func `nesting ends where Foundation's ends`() {
-            for depth in [512, 513] {
+            for depth in [512, 513, 514] {
                 let data = Data((String(repeating: "[", count: depth) + String(repeating: "]", count: depth)).utf8)
                 let expected = Self.depth { try JSONSerialization.jsonObject(with: data) }
                 let given = Self.depth { try IETF.RFC.`8259`.Value.foundation(text: data, options: []) }
