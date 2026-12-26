@@ -1,13 +1,15 @@
-#if !canImport(Darwin)
-    public import Foundation
-    public import IETF_RFC_8259
+public import Foundation
+public import IETF_RFC_8259
 
-    extension IETF.RFC.`8259`.Value {
+extension IETF.RFC.`8259`.Value {
 
-        public static func foundation(
-            text: Data,
-            options: JSONSerialization.ReadingOptions
-        ) throws(NSError) -> Any {
+    public static func foundation(
+        text: Data,
+        options: JSONSerialization.ReadingOptions
+    ) throws(NSError) -> Any {
+        #if canImport(Darwin)
+            return try Apple.object(of: text, options: options)
+        #else
             if options.subtracting(.fragmentsAllowed).isEmpty, let object = foundation(text: text) {
                 return object
             }
@@ -29,6 +31,6 @@
             }
             var reading = Reading(octets, options: options)
             return try reading.value()
-        }
+        #endif
     }
-#endif
+}
