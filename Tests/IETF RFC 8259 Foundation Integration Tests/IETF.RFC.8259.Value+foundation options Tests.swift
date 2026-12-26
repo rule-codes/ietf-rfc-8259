@@ -96,6 +96,19 @@ extension IETF.RFC.`8259`.Value {
             #expect(Self.disagreements(Data(text.utf8)) == [])
         }
 
+        @Test(arguments: [#"["é€😀"]"#, "[]", "{}", "1", #"{"a":1,"a":2}"#])
+        func `a text in another encoding is read or refused as Foundation does`(_ text: String) throws {
+            let encodings: [String.Encoding] = [
+                .utf8, .utf16BigEndian, .utf16LittleEndian, .utf32BigEndian, .utf32LittleEndian,
+            ]
+            for encoding in encodings {
+                let plain = try #require(text.data(using: encoding))
+                let mark = try #require("\u{FEFF}".data(using: encoding))
+                #expect(Self.disagreements(plain) == [])
+                #expect(Self.disagreements(mark + plain) == [])
+            }
+        }
+
         private static func depth(_ read: () throws -> Any) -> String {
             do throws(any Swift.Error) {
                 var object = try read()
