@@ -422,7 +422,7 @@ struct Writer {
                     if let index { turned["NSJSONSerializationErrorIndex"] = index }
                     turned[NSDebugDescriptionErrorKey] = debug
                     for (name, dictionary) in [("mutable", literal as NSDictionary), ("turned", turned), ("copied", literal.copy() as! NSDictionary), ("turned copied", turned.copy() as! NSDictionary)] {
-                        let made = CFErrorCreate(nil, NSCocoaErrorDomain as CFString, error.code, dictionary as CFDictionary)! as Error as NSError
+                        let made = CFErrorCreate(nil, NSCocoaErrorDomain as CFString, error.code, dictionary as CFDictionary)! as any Error as NSError
                         lines.append("R  \(name) \(type(of: made)) \("\(made)" == "\(error)") ")
                     }
                     let swift = NSError(domain: error.domain, code: error.code, userInfo: literal as? [String: Any])
