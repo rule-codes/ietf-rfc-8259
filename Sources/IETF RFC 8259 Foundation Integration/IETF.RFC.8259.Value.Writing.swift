@@ -115,7 +115,11 @@ extension IETF.RFC.`8259`.Value.Writing {
         case "f", "d":
             let value = number.doubleValue
             guard value.isFinite else { throw Self.error("Invalid number value (\(value)) in JSON write") }
-            put(String(format: "%.17g", value))
+            #if canImport(Darwin)
+                put(unsafe String(format: "%.17g", value))
+            #else
+                put(String(format: "%.17g", value))
+            #endif
 
         default: put(number.stringValue)
         }
