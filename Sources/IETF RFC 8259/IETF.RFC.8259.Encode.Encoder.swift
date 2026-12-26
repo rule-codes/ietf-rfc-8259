@@ -28,7 +28,7 @@ extension IETF.RFC.`8259`.Encode {
 
 extension IETF.RFC.`8259`.Encode.Encoder {
 
-    @usableFromInline static let recursion = 512
+    @usableFromInline static let recursion = 64
 
     @usableFromInline static let keywordNull: [UInt8] = [ASCII.Code.n.underlying, ASCII.Code.u.underlying, ASCII.Code.l.underlying, ASCII.Code.l.underlying]
     @usableFromInline static let keywordTrue: [UInt8] = [ASCII.Code.t.underlying, ASCII.Code.r.underlying, ASCII.Code.u.underlying, ASCII.Code.e.underlying]

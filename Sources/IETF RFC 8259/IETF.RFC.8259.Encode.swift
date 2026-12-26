@@ -58,14 +58,14 @@ extension IETF.RFC.`8259`.Encode {
         case .string(let string): string.utf8.count + 2
 
         case .array(let array):
-            depth == 512
+            depth == IETF.RFC.`8259`.Encode.Encoder.recursion
                 ? 2
                 : array.reduce(minimumFrame(count: array.count, depth: depth, options: options)) {
                     $0 + minimumCount($1, depth: depth + 1, options: options)
                 }
 
         case .object(let object):
-            depth == 512
+            depth == IETF.RFC.`8259`.Encode.Encoder.recursion
                 ? 2
                 : object.reduce(minimumFrame(count: object.count, depth: depth, options: options)) {
                     $0 + $1.key.utf8.count + (options.prettyPrint ? 4 : 3)
