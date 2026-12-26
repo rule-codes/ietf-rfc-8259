@@ -14,14 +14,12 @@ extension IETF.RFC.`8259`.Value {
             case let dictionary as NSMutableDictionary:
                 return "mutable " + members(dictionary as? [String: Any] ?? [:])
 
-            case let string as NSMutableString:
-                return "mutable " + shown(string as String)
+            case let string as NSString:
+                let mutable = (string.copy() as AnyObject) === string ? "" : "mutable "
+                return "\(mutable)\(Swift.Array((string as String).utf8))"
 
             case let number as NSNumber:
                 return unsafe "\(number is NSDecimalNumber) \(String(cString: number.objCType)) \(number.stringValue)"
-
-            case let string as String:
-                return "\(Swift.Array(string.utf8))"
 
             case let array as [Any]:
                 return "[" + array.map { shown($0) }.joined(separator: ",") + "]"
