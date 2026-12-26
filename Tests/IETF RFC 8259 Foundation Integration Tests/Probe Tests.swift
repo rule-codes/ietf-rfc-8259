@@ -2,53 +2,80 @@ import Foundation
 import Testing
 
 @Suite struct Probe {
-    private func show(_ object: Any) -> String {
-        switch object {
-        case let array as NSArray: return "[" + array.map { show($0) }.joined(separator: ",") + "]"
-        case let dictionary as NSDictionary:
-            return "{" + dictionary.allKeys.map { "\($0 as! String):\(show(dictionary[$0]!))" }.sorted().joined(separator: ",") + "}"
-        case let string as NSString:
-            let mutable = (string.copy() as AnyObject) === string ? "" : "m"
-            return "\(mutable)'\(string)' \(String(describing: type(of: string)))"
-        case let number as NSNumber: return "\(type(of: number)) \(number.stringValue)"
-        default: return "other"
+    private static let program = #"""
+        import Foundation
+
+        func read(_ octets: [UInt8]) -> String {
+            do {
+                var object = try JSONSerialization.jsonObject(with: Data(octets), options: .fragmentsAllowed)
+                var depth = 1
+                while let inner = (object as? NSArray)?.firstObject as? NSArray {
+                    object = inner
+                    depth += 1
+                }
+                return "read depth \(depth): \(String(describing: object).prefix(60).debugDescription)"
+            } catch {
+                let error = error as NSError
+                return "E \(error.userInfo[NSDebugDescriptionErrorKey] ?? "")"
+            }
         }
+
+        func show(_ name: String, _ octets: [UInt8]) { print("PROBE \(name) => \(read(octets))") }
+
+        for depth in [512, 513, 1025] {
+            show("depth \(depth)", [UInt8]((String(repeating: "[", count: depth) + String(repeating: "]", count: depth)).utf8))
+        }
+        for number in [
+            "1e-307", "1e-308", "1e-323", "1e-324", "1e-325", "1e-400", "170782040992e-3153", "0e-400", "0e308", "0e309", "0e400",
+            "0e2147483647", "0e2147483648", "0e12345678901234567", "0e-12345678901234567", "0.0e400", "-0e400", "1e308", "1e309",
+            "-1e309", "-1e400", "4e-320", "0.00000e999999", "12345678901234567e-400", "123456789012345678901e-400",
+        ] {
+            show("[\(number)]", [UInt8]("[\(number)]".utf8))
+            show(number, [UInt8](number.utf8))
+        }
+        let q = UInt8(ascii: "\"")
+        let b = UInt8(ascii: "\\")
+        let strings: [[UInt8]] = [
+            [0xFF], [0xA9], [0xC3], [0x41, 0xA9, 0x41], [0xED, 0xA0, 0x80], [0xC0, 0x80], [0xFF, b, 0x78], [0xFF, b, 0x6E],
+            [0xFF, b, 0x75, 0x31, 0x32], [0xFF, b, 0x75, 0x64, 0x38, 0x30, 0x30], [b, 0x6E, 0xFF, b, 0x78], [0xFF, b, 0xC3],
+            [0xC3, 0xA9, 0xFF, b, 0xC3], [0xFF, 0x01], [b, 0x78, 0xFF],
+        ]
+        for string in strings {
+            show("value \(string)", [UInt8(ascii: "["), q] + string + [q, UInt8(ascii: "]")])
+            show("name \(string)", [UInt8(ascii: "{"), q] + string + [q, UInt8(ascii: ":"), 0x31, UInt8(ascii: "}")])
+        }
+        """#
+
+    @Test func probe() throws {
+        let directory = FileManager.default.temporaryDirectory
+        let source = directory.appendingPathComponent("probe.swift")
+        try Self.program.write(to: source, atomically: true, encoding: .utf8)
+        var shown: [String] = []
+        for target in ["10.13", "14.0", "15.0", "26.0", "27.0"] {
+            let binary = directory.appendingPathComponent("probe-\(target)").path
+            _ = try Self.run("/usr/bin/xcrun", ["swiftc", "-target", "arm64-apple-macos\(target)", source.path, "-o", binary])
+            shown += try Self.run(binary, []).split(separator: "\n").map { "\(target) \($0)" }
+        }
+        let lines = shown.map { String($0.split(separator: " ", maxSplits: 1)[1]) }
+        var table: [String: [String]] = [:]
+        for line in shown {
+            let parts = line.split(separator: " ", maxSplits: 1)
+            table[String(parts[1]), default: []].append(String(parts[0]))
+        }
+        var seen: Set<String> = []
+        let grouped = lines.filter { seen.insert($0).inserted }.map { "\($0) [\(table[$0]!.joined(separator: " "))]" }
+        Issue.record("\(grouped.joined(separator: "\n"))")
     }
 
-    private func read(_ octets: [UInt8], _ raw: UInt) -> String {
-        do {
-            return show(try JSONSerialization.jsonObject(with: Data(octets), options: .init(rawValue: raw)))
-        } catch {
-            let error = error as NSError
-            return "E \(error.userInfo[NSDebugDescriptionErrorKey] ?? "") \(error.userInfo["NSJSONSerializationErrorIndex"] ?? "-")"
-        }
-    }
-
-    @Test func probe() {
-        let texts: [Swift.String] = [
-            #"["\x"#, #"["\x""#, #""\x"#, #"["\x","a"#, "[\"\\x\u{01}\"]", "[\"\u{01}\\x", "[\"a\\", #"["\u12"#, #"["\u12xz"#,
-            #"["\ud800"#, #"["\ud800a"#, #"["\udc00"#, #"{"a\x":1}"#, #"{"a\x"#, #"["\x\"]"#, "[\"\\x\u{01}", "[\"\\ud800\u{01}\"]", "[\"é\\x\\", #"["\x]["#,
-            "-1e400", "[-1e400]", "1e400", "-1.8e308", "[-1234567890123456789e400]", "[-12345678901234567e400]",
-            "-123456789012345678901234567890123456789012345678901234567890", "[-1e-400]", "[1e-400]", "[-0.0]", "[-0]",
-        ]
-        for text in texts {
-            print("PROBE \(Swift.Array(text.utf8).count) \(text.debugDescription) => \(read([UInt8](text.utf8), 4))")
-        }
-        let octets: [[UInt8]] = [
-            [0xFF, 0xFE], [0xFE, 0xFF], [0xFF, 0xFE, 0x31], [0xFE, 0xFF, 0x7D], [0xFF, 0xFE, 0x31, 0], [0xFF, 0xFE, 0x31, 0, 0x32],
-            [0xFF, 0xFE, 0, 0xD8], [0xFF, 0xFE, 0x5B, 0, 0, 0xD8, 0x5D, 0], [0xFF, 0xFE, 0x22, 0, 0, 0xDC, 0x22, 0], [0xFF, 0xFE, 0, 0], [0, 0, 0xFE, 0xFF],
-            [0, 0, 0xFE, 0xFF, 0, 0, 0, 0x31], [0, 0, 0xFE, 0xFF, 0x31], [0, 0, 0xFE, 0xFF, 0, 0x11, 0, 0], [0, 0, 0, 0x5B, 0, 0, 0, 0x5D, 0], [0, 0x5B, 0, 0x5D, 0],
-            [0, 0, 0, 0x31], [0x31, 0, 0, 0], [0, 0x31], [0x31, 0], [0, 0x5B, 0, 0x5D], [0x5B, 0, 0x5D, 0], [0x5B, 0, 0x5D, 0, 0], [0xEF, 0xBB], [0xFF], [0xFF, 0xFE, 0x20, 0], [0xEF, 0xBB, 0xBF, 0x31],
-        ]
-        for text in octets {
-            for raw: UInt in [0, 4] { print("PROBE \(text) \(raw) => \(read(text, raw))") }
-        }
-        let leaves: [Swift.String] = [
-            #""a""#, #""""#, #""aaaaaaaaaaaaaaaaaaaaaaaa""#, #"["a"]"#, #"["a","a","a"]"#, #"["abcdefghijklmnop","abcdefghijklmnop"]"#,
-            #"{"a":"a","b":"a","c":"zz"}"#, #"["zz",{"zz":"zz"},["zz","yy","yy"]]"#, #"["é","é","é\n","é\n"]"#, #"["a\n","a\n",""]"#, #"{"k":"v"}"#, #"[{"k":"v"},{"k":"v"}]"#, #"["k",{"k":"k"}]"#,
-        ]
-        for text in leaves {
-            for raw: UInt in [6, 7] { print("PROBE \(text) \(raw) => \(read([UInt8](text.utf8), raw))") }
-        }
+    private static func run(_ path: String, _ arguments: [String]) throws -> String {
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: path)
+        process.arguments = arguments
+        let pipe = Pipe()
+        process.standardOutput = pipe
+        try process.run()
+        let data = pipe.fileHandleForReading.readDataToEndOfFile()
+        process.waitUntilExit()
+        return String(decoding: data, as: UTF8.self)
     }
 }
