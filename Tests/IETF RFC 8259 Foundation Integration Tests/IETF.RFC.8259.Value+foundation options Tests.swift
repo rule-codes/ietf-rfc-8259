@@ -121,9 +121,20 @@ extension IETF.RFC.`8259`.Value {
         @Test(arguments: [
             #"["\x"#, #"["\x""#, #""\x"#, #"["\x\"]"#, "[\"\\x\u{01}\"]", #"["\u12"#, #"{"a\x":1}"#, "-1e400",
             "[-1.8e308]", "[-12345678901234567e400]", "[-1234567890123456789e400]",
+            "[1e0005]", "[1e00005]", "[1e-999]", "[1e-1000]", #"["\ud83dude00"]"#, #"["\ud83dude007"]"#, "{\"\\u\":-6}\n",
         ])
         func `an unterminated string or a number too small is taken as Foundation takes it`(_ text: String) {
             #expect(Self.disagreements(Data(text.utf8)) == [])
+        }
+
+        @Test(
+            arguments: [
+                [0xFF, 0x5C, 0x78], [0x5C, 0x78, 0xFF], [0xA9], [0x41, 0xA9], [0xC3], [0xC0, 0x80], [0xED, 0xA0, 0x80],
+                [0xFF, 0x0A],
+            ] as [[UInt8]]
+        )
+        func `a string that is no UTF-8 is taken as Foundation takes it`(_ octets: [UInt8]) {
+            #expect(Self.disagreements(Data([0x5B, 0x22] + octets + [0x22, 0x5D])) == [])
         }
 
         @Test(arguments: [
@@ -148,13 +159,44 @@ extension IETF.RFC.`8259`.Value {
         }
 
         @Test func `nesting ends where Foundation's ends`() {
-            for depth in [512, 513] {
+            for depth in [512, 513, 514] {
                 let data = Data((String(repeating: "[", count: depth) + String(repeating: "]", count: depth)).utf8)
                 let expected = Self.depth { try JSONSerialization.jsonObject(with: data) }
                 let given = Self.depth { try IETF.RFC.`8259`.Value.foundation(text: data, options: []) }
                 #expect(given == expected)
             }
         }
+
+        #if canImport(Darwin)
+            @Test(arguments: ["[\"\u{FEFF}\"]", "[\"\u{FEFF}a\",\"a\"]", "[\"\",\"\u{FEFF}\"]"])
+            func `a byte-order mark that starts a string is left out as Apple leaves it out`(_ text: String) {
+                #expect(Self.disagreements(Data(text.utf8)) == [])
+            }
+
+            @Test(arguments: [
+                #"["c95","c95"]"#, #"["c95","d7","c95"]"#, #"["c95",{"d7":1},"c95"]"#,
+                #"["c95","\u00647","c95"]"#, #"["c95","","c95"]"#, #"["c95","d8","c95"]"#,
+                #"["c95","d7","c95","c95"]"#, #"[{"c95":1},"c95"]"#,
+                #"["m29",{"":1},"m29"]"#, #"["é","x\n","é"]"#, #"["é",{"x\u0041":"é"}]"#,
+                #"["abcdefg","\nabcdefg\n","abcdefg"]"#, #"["abc","abc\ud83d\ude00","abc"]"#,
+                #"["a","\n日本\na","a"]"#, #"["a","\na","a"]"#, #"["é","é\n","é"]"#,
+            ])
+            func `a repeated string is mutable until another takes its slot`(_ text: String) {
+                #expect(Self.disagreements(Data(text.utf8)) == [])
+            }
+
+            @Test(arguments: ["[1,,]", "[1", "", #"["\x"]"#, "[[[1 2]]]"])
+            func `an error is described as Foundation's is`(_ text: String) {
+                let data = Data(text.utf8)
+                let expected = #expect(throws: (any Swift.Error).self) {
+                    try JSONSerialization.jsonObject(with: data)
+                }
+                let given = #expect(throws: (any Swift.Error).self) {
+                    try IETF.RFC.`8259`.Value.foundation(text: data, options: [])
+                }
+                #expect(given.map { "\($0 as NSError)" } == expected.map { "\($0 as NSError)" })
+            }
+        #endif
 
         @Test(arguments: [
             #"{"Image":{"Width":800,"Height":600,"Title":"View from 15th Floor","Thumbnail":{"Url":"http://www.example.com/image/481989943","Height":125,"Width":100},"Animated":false,"IDs":[116,943,234,38793]}}"#,

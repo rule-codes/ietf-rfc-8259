@@ -103,6 +103,78 @@ extension IETF.RFC.`8259`.Value.Apple {
             #expect(Self.outcome([UInt8](text.utf8)) == object)
         }
 
+        @Test func `an escape that is refused goes before an octet that is no UTF-8`() {
+            let text = [UInt8]("[\"".utf8) + [0xFF] + [UInt8]("\\x\"]".utf8)
+            #expect(Self.outcome(text) == "Invalid escape sequence around line 1, column 3.")
+        }
+
+        @Test(arguments: [("[", "[", 513), ("{\"a\":", "[", 2565), ("{\"a\":", "{", 2565)])
+        func `the container that would be number 514 is refused`(open: String, last: String, column: Int) {
+            let text = String(repeating: open, count: 513)
+            #expect(
+                Self.outcome([UInt8]((text + last).utf8))
+                    == "Too many nested arrays or dictionaries around line 1, column \(column)."
+            )
+            #expect(!Self.outcome([UInt8](text.utf8)).hasPrefix("Too many"))
+        }
+
+        @Test(arguments: [("1", ""), ("x", ""), (" ", "1"), ("\"", "")])
+        func `no value is read in container 513`(value: String, spaced: String) {
+            let text = String(repeating: "[", count: 513) + value + spaced
+            let column = value == " " ? 514 : 513
+            #expect(
+                Self.outcome([UInt8](text.utf8))
+                    == "Too many nested arrays or dictionaries around line 1, column \(column)."
+            )
+        }
+
+        @Test(arguments: [
+            ("[1e0005]", "read [double 100000.0]"),
+            ("[1e00005]", "Number wound up as NaN around line 1, column 1."),
+            ("[1e-0005]", "Number wound up as NaN around line 1, column 1."),
+            ("[1e-999]", "read [double 0.0]"),
+            ("[0e10091]", "Number wound up as NaN around line 1, column 1."),
+            ("[1e-4030x", "Number wound up as NaN around line 1, column 1."),
+        ])
+        func `an exponent has at most four characters`(text: String, expected: String) {
+            #expect(Self.outcome([UInt8](text.utf8)) == expected)
+        }
+
+        @Test(arguments: [
+            (#"["\ud83dude00"]"#, "Unexpected end of file during string parse"),
+            (#"["\ud83dude007"]"#, "Missing low code point in surrogate pair around line 1, column 2."),
+            (#"["\ud833d\ude00"]"#, "Missing low code point in surrogate pair around line 1, column 2."),
+        ])
+        func `a missing low surrogate is named by what is left`(text: String, start: String) {
+            #expect(Self.outcome([UInt8](text.utf8)).hasPrefix(start))
+        }
+
+        @Test(arguments: [
+            ("{\"\\u\":-6}\n", "Unescaped control character around line 1, column 9."),
+            ("[\"\\u00\u{0}0a\"]", "Invalid hex digit in unicode escape sequence around line 1, column 6."),
+            ("[\"\\u [ \"\\u", "Unterminated string around line 1, column 1."),
+            ("[\"\\\n]\nx\"]", "Unescaped control character around line 1, column 5."),
+            (" \n{\"\\u0:\r\n255\t0e9\":1}", "Unescaped control character around line 2, column 11."),
+        ])
+        func `the end of a string is sought past the four digits of an escape`(
+            text: String,
+            expected: String
+        ) {
+            #expect(Self.outcome([UInt8](text.utf8)) == expected)
+        }
+
+        @Test(
+            arguments: [
+                ([0xA9], "read [\u{FFFD}]"), ([0x61, 0xA9, 0xC3, 0xA9], "read [a\u{FFFD}é]"),
+                ([0xA9, 0x80], "Unable to convert data to string around line 1, column 1."),
+                ([0xE2, 0xA9], "Unable to convert data to string around line 1, column 1."),
+                ([0xF0, 0x90, 0xA9], "Unable to convert data to string around line 1, column 1."),
+            ] as [([UInt8], String)]
+        )
+        func `a lone octet A9 is read as a replacement character`(octets: [UInt8], expected: String) {
+            #expect(Self.outcome([0x5B, 0x22] + octets + [0x22, 0x5D]) == expected)
+        }
+
         @Test(
             arguments: [
                 ([0x00, 0x5B, 0x00, 0x5D], "JSON text did not start"),
@@ -112,6 +184,10 @@ extension IETF.RFC.`8259`.Value.Apple {
                 ([0x00, 0x00, 0xFE, 0xFF, 0x00, 0x00, 0x00, 0x5B, 0x00, 0x00, 0x00, 0x5D], "read []"),
                 ([0x5B, 0x00, 0x5D, 0x00, 0x20, 0x00], "read []"),
                 ([0xEF, 0xBB, 0xBF, 0x5B, 0x78], "Invalid value around line 1, column 4."),
+                ([0x00, 0x5B, 0x00, 0x00, 0x5D, 0x00], "JSON text did not start"),
+                ([0xFE, 0xFF, 0x00, 0xFF, 0x00, 0x61], "Unable to convert data to a string using"),
+                ([0xFE, 0xFF, 0x00, 0xFF, 0x5B, 0, 0, 0, 0x5D, 0, 0, 0], "read []"),
+                ([0xFE, 0xFF, 0x00, 0xFF, 0, 0, 0, 0x5B, 0, 0, 0, 0x5D], "Unable to convert data to a string using"),
             ] as [([UInt8], String)]
         )
         func `the encodings Apple's reader takes are taken`(octets: [UInt8], start: String) {
