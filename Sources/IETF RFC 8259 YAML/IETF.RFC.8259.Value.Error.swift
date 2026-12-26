@@ -3,7 +3,7 @@
 
     extension IETF.RFC.`8259`.Value {
 
-        public enum Error: Swift::Error {
+        public enum Error: Swift::Error, Hashable {
 
             case parse(YAML.Parse.Error)
 
