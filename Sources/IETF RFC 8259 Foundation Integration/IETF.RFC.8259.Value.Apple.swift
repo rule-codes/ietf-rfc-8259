@@ -34,6 +34,15 @@ extension IETF.RFC.`8259`.Value.Apple {
             )
         }
         let head = [UInt8](text.prefix(4))
+        if head == [0xEF, 0xBB, 0xBF] {
+            throw failure(
+                options.contains(.fragmentsAllowed)
+                    ? "Invalid value"
+                    : "JSON text did not start with array or object and option to allow fragments not set.",
+                in: [],
+                at: 0
+            )
+        }
         let encoding: Swift.String.Encoding?
         var mark = 0
         if head.starts(with: [0xEF, 0xBB, 0xBF]) {
@@ -177,7 +186,9 @@ extension IETF.RFC.`8259`.Value.Apple {
                 guard let last = open.indices.last else { return value }
                 let container = open[last]
                 if container.isObject {
-                    if container.members.object(forKey: container.name) == nil {
+                    if options.contains(.mutableContainers)
+                        || container.members.object(forKey: container.name) == nil
+                    {
                         container.members.setObject(value, forKey: container.name)
                     }
                 } else {
