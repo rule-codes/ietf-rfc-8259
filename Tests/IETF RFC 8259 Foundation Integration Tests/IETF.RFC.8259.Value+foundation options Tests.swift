@@ -96,10 +96,26 @@ extension IETF.RFC.`8259`.Value {
             #expect(Self.disagreements(Data(text.utf8)) == [])
         }
 
+        private static func depth(_ read: () throws -> Any) -> String {
+            do throws(any Swift.Error) {
+                var object = try read()
+                var depth = 1
+                while let inner = (object as? NSArray)?.firstObject {
+                    object = inner
+                    depth += 1
+                }
+                return "read \(depth)"
+            } catch {
+                return outcome { throw error }
+            }
+        }
+
         @Test func `nesting ends where Foundation's ends`() {
             for depth in [512, 513] {
-                let text = String(repeating: "[", count: depth) + String(repeating: "]", count: depth)
-                #expect(Self.disagreements(Data(text.utf8)) == [])
+                let data = Data((String(repeating: "[", count: depth) + String(repeating: "]", count: depth)).utf8)
+                let expected = Self.depth { try JSONSerialization.jsonObject(with: data) }
+                let given = Self.depth { try IETF.RFC.`8259`.Value.foundation(text: data, options: []) }
+                #expect(given == expected)
             }
         }
 
