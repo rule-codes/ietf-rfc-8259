@@ -24,7 +24,7 @@ extension `IETF.RFC.8259.Array Tests`.Test {
         func `a position past the end stops the program`() async {
             await #expect(processExitsWith: .failure) {
                 let array: IETF.RFC.`8259`.Array = [1, 2]
-                _ = array[2]
+                print(array[2])
             }
             await #expect(processExitsWith: .failure) {
                 var array: IETF.RFC.`8259`.Array = [1, 2]
@@ -42,11 +42,11 @@ extension `IETF.RFC.8259.Array Tests`.Test {
         func `no position follows the largest or stands before the smallest Int`() async {
             await #expect(processExitsWith: .failure) {
                 let array: IETF.RFC.`8259`.Array = []
-                _ = array.index(after: .max)
+                print(array.index(after: .max))
             }
             await #expect(processExitsWith: .failure) {
                 let array: IETF.RFC.`8259`.Array = []
-                _ = array.index(before: .min)
+                print(array.index(before: .min))
             }
         }
     #endif

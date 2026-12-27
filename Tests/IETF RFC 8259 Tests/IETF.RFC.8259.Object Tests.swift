@@ -26,11 +26,11 @@ extension `IETF.RFC.8259.Object Tests`.Test {
         func `a position past the end stops the program`() async {
             await #expect(processExitsWith: .failure) {
                 let object: IETF.RFC.`8259`.Object = ["a": 1]
-                _ = object[1]
+                print(object[1])
             }
             await #expect(processExitsWith: .failure) {
                 let object: IETF.RFC.`8259`.Object = ["a": 1]
-                _ = object.index(after: .max)
+                print(object.index(after: .max))
             }
         }
     #endif
