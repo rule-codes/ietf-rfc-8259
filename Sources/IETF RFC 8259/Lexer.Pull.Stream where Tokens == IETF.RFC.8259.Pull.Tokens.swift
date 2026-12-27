@@ -42,7 +42,7 @@ package func _checkUTF8(
         }
     }
     guard let wrong else { return }
-    let cursor = start + Text.Count(Cardinal(UInt(wrong)))
+    let cursor = start.advance.saturating(by: Text.Count(Cardinal(UInt(wrong))))
     throw .invalidUTF8(at: _position(at: cursor, scanner: scanner), byte: content[wrong])
 }
 
