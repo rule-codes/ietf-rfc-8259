@@ -43,3 +43,17 @@ extension `IETF.RFC.8259.Object Tests`.Test {
         #expect(Set([object, ["a": 1, "b": 2]]).count == 1)
     }
 }
+
+extension `IETF.RFC.8259.Object Tests`.Test {
+
+    private struct Refused: Swift.Error {}
+
+    @Test
+    func `a string member is read, an absent or null one is nil, and another kind is refused`() throws {
+        let object: IETF.RFC.`8259`.Object = ["a": "x", "b": .null, "c": 1]
+        #expect(try object.string("a", refusing: Refused()) == "x")
+        #expect(try object.string("b", refusing: Refused()) == nil)
+        #expect(try object.string("d", refusing: Refused()) == nil)
+        #expect(throws: Refused.self) { try object.string("c", refusing: Refused()) }
+    }
+}
