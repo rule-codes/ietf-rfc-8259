@@ -22,7 +22,10 @@ package func _position(
     at cursor: Text.Position,
     scanner: borrowing Lexer.Scanner
 ) -> IETF.RFC.`8259`.Position {
-    IETF.RFC.`8259`.Position(offset: cursor, location: scanner.location(at: cursor))
+    guard let location = scanner.location(at: cursor) else {
+        preconditionFailure()
+    }
+    return IETF.RFC.`8259`.Position(offset: cursor, location: location)
 }
 
 @inlinable
@@ -79,16 +82,16 @@ public func _lexString(
     }
     if plain {
         if !isASCII {
-            try _checkUTF8(scanner.extract(from: contentCursor, to: scanner.position), at: contentCursor, scanner: scanner)
+            try _checkUTF8(scanner.extract(from: contentCursor), at: contentCursor, scanner: scanner)
         }
-        let string = _lexText(scanner.extract(from: contentCursor, to: scanner.position))
+        let string = _lexText(scanner.extract(from: contentCursor))
         scanner.advance()
         return string
     }
 
     scratch.removeAll(keepingCapacity: true)
     do {
-        let prefix = scanner.extract(from: contentCursor, to: scanner.position)
+        let prefix = scanner.extract(from: contentCursor)
         for index in prefix.indices {
             scratch.append(prefix[index].underlying)
         }
@@ -106,9 +109,8 @@ public func _lexString(
         let code = ASCII.Code(unchecked: byte)
         switch code {
         case .quotationMark:
-            let end = scanner.position
-            scanner.advance()
             if isASCII {
+                scanner.advance()
                 let count = scratch.count
                 return scratch.withUnsafeBufferPointer { src -> String in
                     String(unsafeUninitializedCapacity: count) { dst in
@@ -119,7 +121,8 @@ public func _lexString(
                     }
                 }
             }
-            try _checkUTF8(scanner.extract(from: contentCursor, to: end), at: contentCursor, scanner: scanner)
+            try _checkUTF8(scanner.extract(from: contentCursor), at: contentCursor, scanner: scanner)
+            scanner.advance()
             return String(decoding: scratch, as: UTF8.self)
 
         case .reverseSlant:
@@ -309,7 +312,7 @@ package func _lexNumber(
         }
     }
 
-    let text = scanner.extract(from: startCursor, to: scanner.position)
+    let text = scanner.extract(from: startCursor)
     let original = IETF.RFC.`8259`.Number.Original(unchecked: text)
 
     if !isFloat {

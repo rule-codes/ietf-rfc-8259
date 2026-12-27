@@ -22,7 +22,7 @@ extension IETF.RFC.`8259`.Decode {
         var events = Lexer.Pull.Stream<IETF.RFC.`8259`.Pull.Tokens>(bytes, limit: limit)
         let value = try self.value(events: &events)
         if try events.next() != nil {
-            throw .trailingContent(at: events.position(at: events.position))
+            throw .trailingContent(at: _position(at: events.position, scanner: events.scanner))
         }
         return value
     }
@@ -149,7 +149,7 @@ extension IETF.RFC.`8259`.Decode {
             }
         }
         if try events.next() != nil {
-            throw .trailingContent(at: events.position(at: events.position))
+            throw .trailingContent(at: _position(at: events.position, scanner: events.scanner))
         }
         return true
     }
@@ -167,7 +167,7 @@ extension IETF.RFC.`8259`.Decode {
         expected: IETF.RFC.`8259`.Error.Expected
     ) throws(IETF.RFC.`8259`.Error) -> IETF.RFC.`8259`.Token.Kind {
         guard let token = try events.next() else {
-            throw .unexpectedEndOfInput(at: events.position(at: events.position), expected: expected)
+            throw .unexpectedEndOfInput(at: _position(at: events.position, scanner: events.scanner), expected: expected)
         }
         return token
     }
@@ -178,7 +178,7 @@ extension IETF.RFC.`8259`.Decode {
         events: inout Lexer.Pull.Stream<IETF.RFC.`8259`.Pull.Tokens>,
         expected: IETF.RFC.`8259`.Error.Expected
     ) -> IETF.RFC.`8259`.Error {
-        .unexpectedToken(at: events.position(at: events.position), found: token, expected: expected)
+        .unexpectedToken(at: _position(at: events.position, scanner: events.scanner), found: token, expected: expected)
     }
 
     @inlinable

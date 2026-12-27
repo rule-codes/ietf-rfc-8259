@@ -78,7 +78,7 @@ extension IETF.RFC.`8259`.Value {
             case .number:
                 let start = events.scanner.position
                 try IETF.RFC.`8259`.Pull.Tokens.skipNumber(scanner: &events.scanner)
-                guard takesValue, level > 0, events.scanner.extract(from: start, to: events.scanner.position).count < 17
+                guard takesValue, level > 0, events.scanner.extract(from: start).count < 17
                 else { return false }
                 takesValue = false
                 takesEnd = true

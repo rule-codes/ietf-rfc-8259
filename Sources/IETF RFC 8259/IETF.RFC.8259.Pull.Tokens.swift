@@ -205,7 +205,7 @@ extension IETF.RFC.`8259`.Pull.Tokens {
         at cursor: Text.Position,
         scanner: borrowing Lexer::Lexer.Scanner
     ) -> IETF.RFC.`8259`.Position {
-        IETF.RFC.`8259`.Position(offset: cursor, location: scanner.location(at: cursor))
+        _position(at: cursor, scanner: scanner)
     }
 }
 
@@ -259,7 +259,7 @@ extension IETF.RFC.`8259`.Pull.Tokens {
             case .quotationMark:
                 if !isASCII {
                     try _checkUTF8(
-                        scanner.extract(from: contentCursor, to: scanner.position),
+                        scanner.extract(from: contentCursor),
                         at: contentCursor,
                         scanner: scanner
                     )

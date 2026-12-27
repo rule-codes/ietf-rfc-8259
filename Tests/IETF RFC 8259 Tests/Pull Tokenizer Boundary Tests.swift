@@ -24,6 +24,16 @@ private func drive(_ span: borrowing Swift::Span<Byte>, limit: Cardinal) -> Resu
     }
 }
 
+private func place(_ span: borrowing Swift::Span<Byte>, at offset: UInt) -> String {
+    let scanner = Lexer.Scanner(span)
+    return IETF.RFC.`8259`.Pull.Tokens.position(at: Text.Position(Ordinal(offset)), scanner: scanner).description
+}
+
+private func placed(_ text: String, at offset: UInt) -> String {
+    let bytes = Array(text.utf8).map(Byte.init(bitPattern:))
+    return place(bytes.span, at: offset)
+}
+
 private func tokens(_ text: String, limit: Cardinal = 64) -> Result<[String], IETF.RFC.`8259`.Error> {
     let bytes = Array(text.utf8).map(Byte.init(bitPattern:))
     return drive(bytes.span, limit: limit)
@@ -40,6 +50,16 @@ extension IETF.RFC.`8259`.Pull.Tokens {
 }
 
 extension IETF.RFC.`8259`.Pull.Tokens.Test.`Edge Case` {
+    #if os(macOS) || os(Linux) || os(Windows)
+        @Test(.timeLimit(.minutes(1)))
+        func `a position is placed up to the end of the text, and one past it stops`() async {
+            #expect(placed("[\n1", at: 3) == "line 2, column 2 (byte 3)")
+            await #expect(processExitsWith: .failure) {
+                _ = placed("[\n1", at: 4)
+            }
+        }
+    #endif
+
     @Test(arguments: [#""a""#, #""\"\\\/\b\f\n\r\t""#, #""é😀""#, #""""#])
     func `valid strings are consumed`(_ text: String) {
         #expect(accepts(text), "\(text)")
