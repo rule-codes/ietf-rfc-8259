@@ -2,7 +2,7 @@ public import Byte
 
 extension IETF.RFC.`8259` {
 
-    @frozen public enum Decode {}
+    public enum Decode {}
 }
 
 extension IETF.RFC.`8259`.Decode {

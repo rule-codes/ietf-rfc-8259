@@ -5,12 +5,14 @@ public import IETF_RFC_8259
 extension IETF.RFC.`8259`.Value {
 
     public init?(utf8 text: Data) {
-        guard (try? UTF8Span(validating: text.span)) != nil,
-            let value = try? text.span.bytes({ bytes throws(IETF.RFC.`8259`.Error) in
+        do {
+            _ = try UTF8Span(validating: text.span)
+            self = try text.span.bytes { bytes throws(IETF.RFC.`8259`.Error) in
                 try IETF.RFC.`8259`.Decode.parse(bytes)
-            })
-        else { return nil }
-        self = value
+            }
+        } catch {
+            return nil
+        }
     }
 
     public var foundation: Any? {

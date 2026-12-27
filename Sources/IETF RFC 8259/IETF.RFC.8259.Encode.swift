@@ -2,7 +2,7 @@ import Cardinal
 
 extension IETF.RFC.`8259` {
 
-    @frozen public enum Encode {}
+    public enum Encode {}
 }
 
 extension IETF.RFC.`8259`.Encode.Error: CustomStringConvertible {
