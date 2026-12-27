@@ -177,6 +177,17 @@ extension IETF.RFC.`8259`.Encode.Encoder {
                 unsafe cursor += 1
                 unsafe mark = cursor
 
+            case 0x7F... where options.escapeNonASCII:
+                unsafe _appendSafe(from: mark, to: cursor, into: &buffer)
+                let lead = unsafe cursor.pointee
+                let width = lead < 0x80 ? 1 : lead < 0xE0 ? 2 : lead < 0xF0 ? 3 : 4
+                for unit in unsafe Swift::String(decoding: UnsafeBufferPointer(start: cursor, count: width), as: UTF8.self).utf16 {
+                    buffer.append(contentsOf: Self.escapeUnicodePrefix)
+                    encodeHex(unit, into: &buffer)
+                }
+                unsafe cursor += width
+                unsafe mark = cursor
+
             default:
                 unsafe cursor += 1
             }

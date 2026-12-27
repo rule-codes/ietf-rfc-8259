@@ -49,6 +49,14 @@ extension `IETF.RFC.8259.Encode Tests`.Test.`Edge Case` {
         #expect(`IETF.RFC.8259.Encode Tests`.text(value) == #""\"\\/\n\u0001é</""#)
         #expect(`IETF.RFC.8259.Encode Tests`.text(value, .init(escapeSlashes: true)) == #""\"\\\/\n\u0001é<\/""#)
     }
+
+    @Test
+    func `characters outside ASCII and the delete character are escaped where asked, in names and values`() throws {
+        let value: IETF.RFC.`8259`.Value = ["é": .string("a~\u{7F}\u{80}\u{7FF}\u{800}\u{FFFF}\u{1F600}/z")]
+        let text = `IETF.RFC.8259.Encode Tests`.text(value, .init(escapeNonASCII: true))
+        #expect(text == #"{"\u00e9":"a~\u007f\u0080\u07ff\u0800\uffff\ud83d\ude00/z"}"#)
+        #expect(try `IETF.RFC.8259.Decode Tests`.parse(text) == value)
+    }
 }
 
 extension `IETF.RFC.8259.Encode Tests`.Test.Unit {
