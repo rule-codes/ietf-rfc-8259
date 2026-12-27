@@ -159,4 +159,48 @@ struct `IETF.RFC.8259.Decode+Grammar Tests` {
     func `an unpaired surrogate is refused`(text: String) {
         #expect(throws: IETF.RFC.`8259`.Error.self) { try parse(text) }
     }
+
+    @Test
+    func `every control character is refused as itself and read when it is escaped`() throws {
+        for code in UInt8(0x00)...0x1F {
+            let scalar = Character(Unicode.Scalar(code))
+            #expect(throws: IETF.RFC.`8259`.Error.self) { try parse("\"\(scalar)\"") }
+            let digits = String(code, radix: 16)
+            let escaped = "\"\\u" + String(repeating: "0", count: 4 - digits.utf8.count) + digits + "\""
+            #expect(try parse(escaped).string?.utf8.elementsEqual([code]) == true)
+        }
+    }
+
+    @Test
+    func `every other ASCII character but the quotation mark and the reverse solidus stands unescaped`() throws {
+        for code in UInt8(0x20)...0x7F where code != 0x22 && code != 0x5C {
+            #expect(try parse("\"\(Character(Unicode.Scalar(code)))\"").string?.utf8.elementsEqual([code]) == true)
+        }
+        for text in [#"""""#, #""\""#] {
+            #expect(throws: IETF.RFC.`8259`.Error.self) { try parse(text) }
+        }
+    }
+
+    @Test
+    func `the numbers that section 6 names read exactly, to the nearest double, or not at all`() throws {
+        #expect(try parse("9007199254740991").number?.int64 == 9_007_199_254_740_991)
+        #expect(try parse("-9007199254740991").number?.int64 == -9_007_199_254_740_991)
+        let long = try #require(try parse("3.141592653589793238462643383279").number)
+        #expect(long.double == 3.141592653589793)
+        #expect(long.description == "3.141592653589793238462643383279")
+        #expect(throws: IETF.RFC.`8259`.Error.self) { try parse("1E400") }
+    }
+
+    @Test(arguments: ["False", "TRUE", "Null", "nil", "undefined", "tru", "nulll", "'a'", "a"])
+    func `no other name is a literal`(text: String) {
+        #expect(throws: IETF.RFC.`8259`.Error.self) { try parse(text) }
+    }
+
+    @Test(arguments: [
+        "[", "]", "[1", "[1,", "[1,]", "[,1]", "[1 2]", "[1;2]", "{", "}", #"{"a""#, #"{"a":"#, #"{"a":1"#, #"{"a":1,}"#, #"{"a" 1}"#, #"{"a":}"#, "{1:1}", "{a:1}", "[1}",
+        #"{"a":1]"#,
+    ])
+    func `an array or object that the grammar does not make is refused`(text: String) {
+        #expect(throws: IETF.RFC.`8259`.Error.self) { try parse(text) }
+    }
 }

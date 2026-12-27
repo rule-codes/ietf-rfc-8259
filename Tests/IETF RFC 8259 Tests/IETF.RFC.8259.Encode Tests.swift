@@ -172,4 +172,24 @@ extension `IETF.RFC.8259.Encode Tests`.Test.`Edge Case` {
         #expect(`IETF.RFC.8259.Encode Tests`.text([1], .init(prettyPrint: true, indent: indent)) == "[\n\t1\n]")
         #expect(IETF.RFC.`8259`.Encode.Options.Indent(" \t\r\n") != nil)
     }
+
+    @Test
+    func `whatever the options, what is written is read back as the same value`() throws {
+        let every = String(String.UnicodeScalarView((0..<0x100 as Range<UInt32>).compactMap(Unicode.Scalar.init)))
+        let value: IETF.RFC.`8259`.Value = [
+            nil, true, false, 0, -1, 1.5, 1e300, 2.5e-308, .number(.init(UInt64.max)), .string(every + "\u{2028}\u{FEFF}\u{10FFFF}"), "", [], [:],
+            .object(.init([(key: every, value: [1, ["": nil]]), (key: "a", value: 1), (key: "a", value: 2)])),
+        ]
+        for bits in 0..<16 {
+            let options = IETF.RFC.`8259`.Encode.Options(
+                prettyPrint: bits & 1 != 0,
+                sortKeys: bits & 2 != 0,
+                escapeSlashes: bits & 4 != 0,
+                escapeNonASCII: bits & 8 != 0
+            )
+            let bytes = IETF.RFC.`8259`.Encode.encode(value, options: options)
+            #expect(bytes.first == 0x5B)
+            #expect(try IETF.RFC.`8259`.Decode.parse(bytes.map(Byte.init(bitPattern:))) == value)
+        }
+    }
 }
