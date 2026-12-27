@@ -35,7 +35,7 @@ extension IETF.RFC.`8259`.Value {
         @Test func `numbers are written as Foundation writes them`() {
             let numbers: [Any] = [
                 true, false, NSNumber(value: true), NSNumber(value: false), 0, 1, -1, Int.min, Int.max,
-                UInt64.max, Int8(1), UInt8(0), Int16(-2), UInt32.max, 1.0, -0.0, 0.1, 1e100, 1e-7,
+                UInt64.max, Int8(1), UInt8(0), Int16(-2), UInt32.max, Int32.min, Int64.min, UInt.max, UInt16.max, 1.0, -0.0, 0.1, 1e100, 1e-7,
                 3.141592653589793, Float(0.1), Float(3), NSNumber(value: Int8(1)), NSNumber(value: 0 as Int8),
                 NSNumber(value: UInt64.max), NSNumber(value: Int64.min), NSNumber(value: Float(0.1)),
                 NSNumber(value: 2.0), NSNumber(value: 1e300), Decimal(string: "12345678901234567890.5")!,
@@ -52,6 +52,13 @@ extension IETF.RFC.`8259`.Value {
                 #expect(Self.disagreements([number]) == [])
                 #expect(Self.disagreements(["a": number]) == [])
             }
+        }
+
+        @Test(arguments: [1, "a", true] as [any Sendable])
+        func `an object at the top that is no array or dictionary is refused`(_ object: any Sendable) {
+            let refused = "NSCocoaErrorDomain 3840 Top-level object was not NSArray or NSDictionary"
+            #expect(Self.outcome { try IETF.RFC.`8259`.Value.data(foundation: object) } == refused)
+            #expect(Self.outcome { try IETF.RFC.`8259`.Value.data(foundation: object, options: .fragmentsAllowed) } != refused)
         }
 
         @Test func `strings are escaped as Foundation escapes them`() {

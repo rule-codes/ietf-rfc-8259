@@ -54,6 +54,39 @@ extension `IETF.RFC.8259.Encode Tests`.Test.`Edge Case` {
 extension `IETF.RFC.8259.Encode Tests`.Test.Unit {
 
     @Test
+    func `each literal is written as itself`() {
+        #expect(IETF.RFC.`8259`.Encode.encode([nil, true, false]) == [UInt8]("[null,true,false]".utf8))
+        #expect(IETF.RFC.`8259`.Encode.encode(false) == [UInt8]("false".utf8))
+    }
+
+    @Test(arguments: ["  ", "    ", "\t", "\t\t"])
+    func `each level of arrays and objects is indented once more`(_ unit: String) throws {
+        let options = IETF.RFC.`8259`.Encode.Options(prettyPrint: true, indent: try #require(.init(unit)))
+        var array: IETF.RFC.`8259`.Value = 1
+        var object: IETF.RFC.`8259`.Value = 1
+        for _ in 0..<10 {
+            array = .array([array])
+            object = ["a": object]
+        }
+        let down = (0..<10).map { String(repeating: unit, count: $0) }
+        let innermost = String(repeating: unit, count: 10)
+        let arrays = (down.map { "\($0)[" } + ["\(innermost)1"] + down.reversed().map { "\($0)]" }).joined(separator: "\n")
+        #expect(String(decoding: IETF.RFC.`8259`.Encode.encode(array, options: options), as: UTF8.self) == arrays)
+        let names = ["{"] + down.dropFirst().map { "\($0)\"a\": {" } + ["\(innermost)\"a\": 1"]
+        let objects = (names + down.reversed().map { "\($0)}" }).joined(separator: "\n")
+        #expect(String(decoding: IETF.RFC.`8259`.Encode.encode(object, options: options), as: UTF8.self) == objects)
+    }
+
+    @Test
+    func `an object past the depth of an encoder is refused`() {
+        var encoder = IETF.RFC.`8259`.Encode.Encoder(options: .init(), maxDepth: 1)
+        var buffer: [UInt8] = []
+        #expect(throws: IETF.RFC.`8259`.Encode.Error.depthExceeded(maxDepth: 1)) {
+            try encoder.encode(["a": ["b": 1]], into: &buffer)
+        }
+    }
+
+    @Test
     func `encoding into a buffer appends to what it holds`() {
         var buffer = [UInt8]("data: ".utf8)
         IETF.RFC.`8259`.Encode.encode(["a": 1.5], into: &buffer)

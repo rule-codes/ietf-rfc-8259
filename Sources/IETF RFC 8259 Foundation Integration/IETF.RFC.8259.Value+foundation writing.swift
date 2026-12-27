@@ -7,11 +7,12 @@ extension IETF.RFC.`8259`.Value {
         foundation object: Any,
         options: JSONSerialization.WritingOptions = []
     ) throws(NSError) -> Data {
-        precondition(
+        guard
             options.contains(.fragmentsAllowed) || object is NSArray || object is NSDictionary
-                || object is [Any] || object is [AnyHashable: Any],
-            "Top-level object was not NSArray or NSDictionary"
-        )
+                || object is [Any] || object is [AnyHashable: Any]
+        else {
+            throw refusal("Top-level object was not NSArray or NSDictionary")
+        }
         var writing = Writing(options: options)
         #if canImport(Darwin)
             try writing.write(apple: object)

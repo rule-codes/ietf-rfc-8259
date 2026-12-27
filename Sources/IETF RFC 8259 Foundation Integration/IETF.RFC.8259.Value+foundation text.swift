@@ -49,37 +49,37 @@ extension IETF.RFC.`8259`.Value {
         guard octets.count.isMultiple(of: width) else { return nil }
 
         var units: [UInt32] = []
-        units.reserveCapacity(octets.count / width)
+        units.reserveCapacity(octets.count >> (width == 4 ? 2 : 1))
         var unit: UInt32 = 0
-        for (offset, octet) in octets.enumerated() {
-            let place = offset % width
-            unit |= UInt32(octet) << (8 * (bigEndian ? width - 1 - place : place))
-            if place == width - 1 {
-                units.append(unit)
-                unit = 0
-            }
+        var place = 0
+        for octet in octets {
+            unit = unit << 8 | UInt32(octet)
+            place &+= 1
+            guard place == width else { continue }
+            units.append(bigEndian ? unit : width == 4 ? unit.byteSwapped : unit.byteSwapped >> 16)
+            unit = 0
+            place = 0
         }
 
+        return width == 2
+            ? utf8(units.lazy.map { UInt16(truncatingIfNeeded: $0) }.makeIterator(), from: UTF16.self, count: units.count)
+            : utf8(units.makeIterator(), from: UTF32.self, count: units.count)
+    }
+
+    private static func utf8<Units: IteratorProtocol, Encoding: Unicode.Encoding>(
+        _ units: Units,
+        from encoding: Encoding.Type,
+        count: Int
+    ) -> Data? where Units.Element == Encoding.CodeUnit {
         var result = Data()
-        result.reserveCapacity(units.count)
-        let broken =
-            if width == 2 {
-                transcode(
-                    units.lazy.map { UInt16(truncatingIfNeeded: $0) }.makeIterator(),
-                    from: UTF16.self,
-                    to: UTF8.self,
-                    stoppingOnError: true,
-                    into: { result.append($0) }
-                )
-            } else {
-                transcode(
-                    units.makeIterator(),
-                    from: UTF32.self,
-                    to: UTF8.self,
-                    stoppingOnError: true,
-                    into: { result.append($0) }
-                )
-            }
-        return broken ? nil : result
+        result.reserveCapacity(count)
+        let isBroken = transcode(
+            units,
+            from: encoding,
+            to: UTF8.self,
+            stoppingOnError: true,
+            into: { result.append($0) }
+        )
+        return isBroken ? nil : result
     }
 }

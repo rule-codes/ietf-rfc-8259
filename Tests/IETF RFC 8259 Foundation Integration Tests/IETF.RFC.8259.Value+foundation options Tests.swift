@@ -207,6 +207,16 @@ extension IETF.RFC.`8259`.Value {
             #expect(Self.disagreements(Data(text.utf8)) == [])
         }
 
+        #if !canImport(Darwin)
+            @Test(arguments: [
+                #"["\"\\\/\b\f\n\r\t"]"#, #"["\u00e9\uD83D\uDE00"]"#, #"["\"#, #"["\ud83d"#, #"["\ud83d\"#, #"["\ud83d\u"#,
+                #"["\ud83dab"]"#, #"["\ud83dxude00"]"#, #"{"a":[1e400]}"#, #"[{"a":1e400}]"#, #"["\ud83d\u0041"]"#, #"["\ude00"]"#, #"["\u12"#, #"["\u12x4"]"#,
+            ])
+            func `an escape is read or refused as Foundation does`(_ text: String) {
+                #expect(Self.disagreements(Data(text.utf8)) == [])
+            }
+        #endif
+
         @Test func `random numbers are the ones Foundation reads`() {
             var generator = Generator()
             var found: [String] = []

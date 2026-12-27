@@ -21,6 +21,20 @@ extension `IETF.RFC.8259.Object Tests`.Test {
         #expect(object == ["b": 2])
     }
 
+    #if os(macOS) || os(Linux) || os(Windows)
+        @Test(.timeLimit(.minutes(1)))
+        func `a position past the end stops the program`() async {
+            await #expect(processExitsWith: .failure) {
+                let object: IETF.RFC.`8259`.Object = ["a": 1]
+                _ = object[1]
+            }
+            await #expect(processExitsWith: .failure) {
+                let object: IETF.RFC.`8259`.Object = ["a": 1]
+                _ = object.index(after: .max)
+            }
+        }
+    #endif
+
     @Test
     func `equal objects have their members in the same order`() {
         let object: IETF.RFC.`8259`.Object = ["a": 1, "b": 2]

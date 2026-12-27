@@ -18,4 +18,36 @@ extension `IETF.RFC.8259.Array Tests`.Test {
         #expect(array.last == 3)
         #expect(array.description == #"["a", 2, 3]"#)
     }
+
+    #if os(macOS) || os(Linux) || os(Windows)
+        @Test(.timeLimit(.minutes(1)))
+        func `a position past the end stops the program`() async {
+            await #expect(processExitsWith: .failure) {
+                let array: IETF.RFC.`8259`.Array = [1, 2]
+                _ = array[2]
+            }
+            await #expect(processExitsWith: .failure) {
+                var array: IETF.RFC.`8259`.Array = [1, 2]
+                array[2] = 3
+            }
+            await #expect(processExitsWith: .failure) {
+                var array: IETF.RFC.`8259`.Array = [1, 2]
+                array.replaceSubrange(2..<3, with: [])
+            }
+        }
+    #endif
+
+    #if os(macOS) || os(Linux) || os(Windows)
+        @Test(.timeLimit(.minutes(1)))
+        func `no position follows the largest or stands before the smallest Int`() async {
+            await #expect(processExitsWith: .failure) {
+                let array: IETF.RFC.`8259`.Array = []
+                _ = array.index(after: .max)
+            }
+            await #expect(processExitsWith: .failure) {
+                let array: IETF.RFC.`8259`.Array = []
+                _ = array.index(before: .min)
+            }
+        }
+    #endif
 }

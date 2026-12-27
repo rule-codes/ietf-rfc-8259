@@ -99,12 +99,14 @@ let package = Package(
             dependencies: [
                 .target(name: "IETF RFC 8259 YAML"),
                 .product(name: "Byte", package: "byte"),
+                .product(name: "YAML", package: "yaml", condition: .when(traits: ["YAML"])),
             ]
         ),
         .testTarget(
             name: "IETF RFC 8259 Tests",
             dependencies: [
                 .target(name: "IETF RFC 8259"),
+                .product(name: "ASCII", package: "ascii"),
                 .product(name: "Byte", package: "byte"),
                 .product(name: "Lexer", package: "lexer"),
                 .product(name: "Ordinal", package: "ordinal"),

@@ -20,6 +20,7 @@ extension `IETF.RFC.8259.Number.Original Tests`.Test {
         #expect(original.bytes == bytes)
         #expect(original.string == text)
         #expect(original.indices.map { original[Ordinal(UInt($0))] } == bytes)
+        #expect(original[Ordinal(UInt(bytes.count))] == nil)
     }
 }
 

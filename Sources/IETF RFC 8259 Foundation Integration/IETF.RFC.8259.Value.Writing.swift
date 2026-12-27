@@ -30,7 +30,7 @@ extension IETF.RFC.`8259`.Value.Writing {
         }
 
         switch object {
-        case let string as String: try write(string: string)
+        case let string as String: write(string: string)
         case let bool as Bool: put(bool.description)
         case let number as Int: put(number.description)
         case let number as Int8: put(number.description)
@@ -50,10 +50,7 @@ extension IETF.RFC.`8259`.Value.Writing {
         case is NSNull: put("null")
 
         default:
-            guard let number = (object as AnyObject) as? NSNumber else {
-                throw Self.error("Invalid object cannot be serialized")
-            }
-            put(number.description)
+            throw Self.error("Invalid object cannot be serialized")
         }
     }
 
@@ -61,7 +58,7 @@ extension IETF.RFC.`8259`.Value.Writing {
         let object = value as AnyObject
 
         switch object {
-        case let string as NSString: try write(string: string as String)
+        case let string as NSString: write(string: string as String)
         case let number as NSNumber: try write(apple: number)
         case is NSNull: put("null")
 
@@ -77,25 +74,22 @@ extension IETF.RFC.`8259`.Value.Writing {
             close("]")
 
         case let dictionary as NSDictionary:
-            var members: [AnyHashable: Any?] = [:]
-            var names: [AnyHashable] = []
-            for key in dictionary.allKeys {
+            var members: [(name: String, value: Any)] = []
+            members.reserveCapacity(dictionary.count)
+            for (key, value) in dictionary {
                 guard let name = key as? String else { throw Self.error("NSDictionary key must be NSString") }
-                names.append(name)
-                members.updateValue(dictionary[key], forKey: name)
+                members.append((name, value))
             }
             open("{")
-            if !names.isEmpty { writeIndent() }
-            let all = names.map { (key: $0, value: members[$0] ?? nil) }
+            if !members.isEmpty { writeIndent() }
             var first = true
-            for (key, value) in try ordered(all) {
+            for (name, value) in sorted ? Self.ordered(members) : members {
                 if !first {
                     put(pretty ? ",\n" : ",")
                     writeIndent()
                 }
                 first = false
-                guard let name = key as? String, let value else { throw Self.error("Invalid type in JSON write") }
-                try write(string: name)
+                write(string: name)
                 put(pretty ? " : " : ":")
                 try write(apple: value)
             }
@@ -108,8 +102,8 @@ extension IETF.RFC.`8259`.Value.Writing {
 
     private mutating func write(apple number: NSNumber) throws(NSError) {
         if number is NSDecimalNumber { return put(number.stringValue) }
-        if number === NSNumber(value: true) { return put("true") }
-        if number === NSNumber(value: false) { return put("false") }
+        if number === IETF.RFC.`8259`.Value.foundation(true) { return put("true") }
+        if number === IETF.RFC.`8259`.Value.foundation(false) { return put("false") }
 
         switch unsafe String(cString: number.objCType) {
         case "f", "d":
@@ -127,8 +121,8 @@ extension IETF.RFC.`8259`.Value.Writing {
 
     private mutating func write(number: NSNumber) throws(NSError) {
         if let decimal = number as? NSDecimalNumber { return put(decimal.decimalValue.description) }
-        if number === NSNumber(value: true) { return put("true") }
-        if number === NSNumber(value: false) { return put("false") }
+        if number === IETF.RFC.`8259`.Value.foundation(true) { return put("true") }
+        if number === IETF.RFC.`8259`.Value.foundation(false) { return put("false") }
 
         switch unsafe String(cString: number.objCType) {
         case "f": try write(floating: number.floatValue)
@@ -146,12 +140,8 @@ extension IETF.RFC.`8259`.Value.Writing {
         put(text)
     }
 
-    private mutating func write(string: String) throws(NSError) {
-        do throws(IETF.RFC.`8259`.Encode.Error) {
-            try strings.encode(.string(string), into: &octets)
-        } catch {
-            throw Self.error("Invalid object cannot be serialized")
-        }
+    private mutating func write(string: String) {
+        strings.encodeString(string, into: &octets)
     }
 
     private mutating func write(array: [Any?]) throws(NSError) {
@@ -167,49 +157,41 @@ extension IETF.RFC.`8259`.Value.Writing {
     }
 
     private mutating func write(members: [AnyHashable: Any?]) throws(NSError) {
+        var all: [(name: String, value: Any?)] = []
+        all.reserveCapacity(members.count)
+        for (key, value) in members {
+            guard let name = key as? String else { throw Self.error("NSDictionary key must be NSString") }
+            all.append((name, value))
+        }
         open("{")
-        if !members.isEmpty { writeIndent() }
+        if !all.isEmpty { writeIndent() }
 
         var first = true
-        let all = members.map { (key: $0.key, value: $0.value) }
-        for (key, value) in try sorted ? ordered(all) : steadied(all) {
+        for (name, value) in sorted ? Self.ordered(all) : Self.steadied(all) {
             if !first {
                 put(pretty ? ",\n" : ",")
                 writeIndent()
             }
             first = false
-            guard let name = key as? String else { throw Self.error("NSDictionary key must be NSString") }
-            try write(string: name)
+            write(string: name)
             put(pretty ? " : " : ":")
             try write(value)
         }
         close("}")
     }
 
-    private func steadied(_ all: [(key: AnyHashable, value: Any?)]) -> [(key: AnyHashable, value: Any?)] {
-        all.map { (name: ($0.key as? String ?? "").utf8, member: $0) }
-            .sorted { $0.name.lexicographicallyPrecedes($1.name) }
-            .map(\.member)
+    private static func steadied(_ all: [(name: String, value: Any?)]) -> [(name: String, value: Any?)] {
+        all.sorted { $0.name.utf8.lexicographicallyPrecedes($1.name.utf8) }
     }
 
-    private func ordered(_ all: [(key: AnyHashable, value: Any?)]) throws(NSError) -> [(key: AnyHashable, value: Any?)] {
-        guard sorted else { return all }
-
-        var named: [(name: String, member: (key: AnyHashable, value: Any?))] = []
-        for member in all {
-            guard let name = member.key as? String else {
-                throw Self.error("NSDictionary key must be NSString")
-            }
-            named.append((name, member))
-        }
-        return named.sorted {
+    private static func ordered<Value>(_ all: [(name: String, value: Value)]) -> [(name: String, value: Value)] {
+        all.sorted {
             $0.name.compare(
                 $1.name,
                 options: [.numeric, .caseInsensitive, .forcedOrdering],
-                range: $0.name.startIndex..<$0.name.endIndex,
                 locale: NSLocale.system
             ) == .orderedAscending
-        }.map(\.member)
+        }
     }
 
     private mutating func open(_ bracket: StaticString) {
@@ -238,10 +220,6 @@ extension IETF.RFC.`8259`.Value.Writing {
     }
 
     private static func error(_ description: String) -> NSError {
-        NSError(
-            domain: NSCocoaErrorDomain,
-            code: CocoaError.propertyListReadCorrupt.rawValue,
-            userInfo: [NSDebugDescriptionErrorKey: description]
-        )
+        IETF.RFC.`8259`.Value.refusal(description)
     }
 }

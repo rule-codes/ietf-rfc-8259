@@ -182,7 +182,7 @@ extension IETF.RFC.`8259`.Pull.Tokens {
 
         case .leftBrace,
             .leftBracket:
-            try skipContainerBalanced(scanner: &scanner, depth: &depth, limit: limit)
+            try skipContainerBalanced(opener: code, scanner: &scanner, depth: &depth, limit: limit)
 
         case .rightBrace,
             .rightBracket:
@@ -304,23 +304,6 @@ extension IETF.RFC.`8259`.Pull.Tokens {
                         }
                         scanner.advance()
                     }
-
-                    if let next = scanner.upcoming(), next == .reverseSlant,
-                        let after = scanner.upcoming(at: .one), after == .u
-                    {
-                        scanner.advance()
-                        scanner.advance()
-                        for _ in 0..<4 {
-                            guard let b = scanner.upcoming(), b.isHexDigit else {
-
-                                throw .invalidString(
-                                    at: position(at: scanner.position, scanner: scanner),
-                                    reason: .invalidUnicodeEscape
-                                )
-                            }
-                            scanner.advance()
-                        }
-                    }
                 }
 
             case .nul...ASCII.Code.us:
@@ -408,13 +391,11 @@ extension IETF.RFC.`8259`.Pull.Tokens {
 extension IETF.RFC.`8259`.Pull.Tokens {
     @inlinable
     package static func skipContainerBalanced(
+        opener: ASCII.Code,
         scanner: inout Lexer::Lexer.Scanner,
         depth: inout Int,
         limit: Int
     ) throws(Error) {
-        guard let opener = scanner.upcoming() else {
-            preconditionFailure()
-        }
         let closer: ASCII.Code = opener == .leftBrace ? .rightBrace : .rightBracket
         scanner.advance()
 
@@ -428,7 +409,6 @@ extension IETF.RFC.`8259`.Pull.Tokens {
         defer { depth = startDepth }
 
         while balance > 0 {
-            skip(whitespace: &scanner)
             guard !scanner.isAtEnd else {
                 throw .unexpectedEndOfInput(
 
@@ -454,7 +434,6 @@ extension IETF.RFC.`8259`.Pull.Tokens {
                 }
                 var innerBalance = 1
                 while innerBalance > 0 {
-                    skip(whitespace: &scanner)
                     guard !scanner.isAtEnd else {
                         throw .unexpectedEndOfInput(
 
@@ -503,10 +482,9 @@ extension IETF.RFC.`8259`.Pull.Tokens {
     ) throws(Error) {
 
         let startDepth = depth
-        defer { depth = startDepth - 1 }
+        defer { depth = startDepth &- 1 }
 
         while depth >= startDepth {
-            skip(whitespace: &scanner)
             guard !scanner.isAtEnd else {
                 throw .unexpectedEndOfInput(
 

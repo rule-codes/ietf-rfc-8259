@@ -55,7 +55,7 @@ extension IETF.RFC.`8259`.Encode.Encoder {
     ) throws(IETF.RFC.`8259`.Encode.Error) where Buffer.Element == UInt8 {
         buffer.append(bracket)
         guard depth < limit else {
-            throw .depthExceeded(maxDepth: Cardinal(UInt(limit)))
+            throw .depthExceeded(maxDepth: Cardinal(UInt(clamping: limit)))
         }
         depth += 1
     }

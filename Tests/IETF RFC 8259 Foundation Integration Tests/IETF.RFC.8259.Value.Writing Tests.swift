@@ -32,6 +32,34 @@ import Testing
     }
 
     @Test
+    func `an object that stands alone is written as Apple's writer writes it`() {
+        let objects: [(Any, String)] = [
+            (NSString(string: "\u{01}\""), #""\u0001\"""#), (NSNumber(value: 0.1), "0.10000000000000001"),
+            (NSNumber(value: Float(0.5)), "0.5"), (NSArray(), "[]"), (NSDictionary(dictionary: ["a": 1]), #"{"a":1}"#),
+        ]
+        for (object, expected) in objects { #expect(Self.written(object, []) == expected) }
+    }
+
+    @Test
+    func `pretty printing indents by two and sorting orders the names`() {
+        let object = NSDictionary(dictionary: ["b": NSArray(array: [1, 2]), "a10": NSNull(), "a2": NSDictionary()])
+        let expected = """
+            {
+              "a2" : {
+
+              },
+              "a10" : null,
+              "b" : [
+                1,
+                2
+              ]
+            }
+            """
+        #expect(Self.written(object, [.prettyPrinted, .sortedKeys]) == expected)
+        #expect(Self.written(object, .sortedKeys) == #"{"a2":{},"a10":null,"b":[1,2]}"#)
+    }
+
+    @Test
     func `an object Apple's writer refuses is refused`() {
         #expect(
             Self.written([NSNumber(value: Double.infinity)] as NSArray)

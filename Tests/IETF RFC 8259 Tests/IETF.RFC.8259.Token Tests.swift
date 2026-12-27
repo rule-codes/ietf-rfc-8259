@@ -20,4 +20,17 @@ extension `IETF.RFC.8259.Token Tests`.Test {
             ]
         )
     }
+
+    @Test(arguments: [
+        (IETF.RFC.`8259`.Token.objectStart, "{"), (.objectEnd, "}"), (.arrayStart, "["), (.arrayEnd, "]"), (.colon, ":"),
+        (.comma, ","), (.null, "null"), (.true, "true"), (.false, "false"), (.string("a\n"), #""a\n""#), (.number(.init(-7)), "-7"),
+    ])
+    func `a token is described by its text`(_ token: IETF.RFC.`8259`.Token, _ text: String) {
+        #expect(token.description == text)
+    }
+
+    @Test
+    func `the kind false is described in quotes`() {
+        #expect(IETF.RFC.`8259`.Token.Kind.false.description == "'false'")
+    }
 }

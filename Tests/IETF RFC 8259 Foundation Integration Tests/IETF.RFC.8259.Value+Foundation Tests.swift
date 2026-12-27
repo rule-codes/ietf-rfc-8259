@@ -90,6 +90,22 @@ extension IETF.RFC.`8259`.Value {
             #expect(IETF.RFC.`8259`.Value.foundation(utf8: Data(text.utf8)) == nil)
         }
 
+        @Test func `null and booleans are the objects Foundation makes`() throws {
+            let value: IETF.RFC.`8259`.Value = [nil, true, false]
+            let objects = try #require(value.foundation as? [Any])
+            #expect(objects.count == 3)
+            #expect(objects[0] is NSNull)
+            #expect(objects[1] as? NSNumber == NSNumber(value: true))
+            #expect(objects[2] as? NSNumber == NSNumber(value: false))
+        }
+
+        @Test func `an integer past Int64 is the number Foundation reads`() throws {
+            let number = IETF.RFC.`8259`.Number(UInt64(9_999_999_999_999_999))
+            #expect(number.foundation == NSNumber(value: 9_999_999_999_999_999))
+            let parsed = IETF.RFC.`8259`.Number(unchecked: .unsigned(7), original: number.original)
+            #expect(parsed.foundation == NSNumber(value: 7))
+        }
+
         @Test func `nesting ends at the reader's limit`() {
             let text = { (depth: Int) in Data((String(repeating: "[", count: depth) + String(repeating: "]", count: depth)).utf8) }
             #expect(IETF.RFC.`8259`.Value.foundation(utf8: text(512)) != nil)

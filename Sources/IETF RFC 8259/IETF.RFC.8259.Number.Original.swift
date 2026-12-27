@@ -46,8 +46,8 @@ extension IETF.RFC.`8259`.Number.Original {
 
     @inlinable
     public init(unchecked bytes: borrowing Swift::Span<Byte>) {
-        if bytes.count <= 23 {
-            self.init(storage: .inline(Inline(bytes)))
+        if let inline = Inline(bytes) {
+            self.init(storage: .inline(inline))
         } else {
 
             var heap: [Byte] = []
@@ -58,14 +58,7 @@ extension IETF.RFC.`8259`.Number.Original {
     }
 
     internal init(unchecked text: Swift::String) {
-        let utf8 = text.utf8
-        guard utf8.count <= 23 else {
-            self.init(storage: .heap(utf8.map(Byte.init(bitPattern:))))
-            return
-        }
-        var inline = Inline()
-        for unit in utf8 { inline.append(Byte(bitPattern: unit)) }
-        self.init(storage: .inline(inline))
+        self = text.utf8Span.span.bytes { Self(unchecked: $0) }
     }
 
     public var bytes: [Byte] {
@@ -90,10 +83,8 @@ extension IETF.RFC.`8259`.Number.Original {
     public var indices: Range<Int> { 0..<count }
 
     @inlinable
-    public subscript(index: Ordinal) -> Byte {
-        guard let offset = Int(exactly: index) else {
-            preconditionFailure()
-        }
+    public subscript(index: Ordinal) -> Byte? {
+        guard let offset = Int(exactly: index), indices.contains(offset) else { return nil }
         return byte(at: offset)
     }
 

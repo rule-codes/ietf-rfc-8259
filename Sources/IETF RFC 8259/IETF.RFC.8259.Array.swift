@@ -19,7 +19,7 @@ extension IETF.RFC.`8259`.Array: Swift::RandomAccessCollection, Swift::MutableCo
     public typealias Index = Int
     public typealias Element = IETF.RFC.`8259`.Value
 
-    public var startIndex: Int { _storage.startIndex }
+    public var startIndex: Int { 0 }
     public var endIndex: Int { _storage.endIndex }
 
     public func index(after i: Int) -> Int {

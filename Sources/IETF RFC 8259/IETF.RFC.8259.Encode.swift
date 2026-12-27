@@ -1,3 +1,5 @@
+import Cardinal
+
 extension IETF.RFC.`8259` {
 
     @frozen public enum Encode {}
@@ -48,36 +50,56 @@ extension IETF.RFC.`8259`.Encode {
     @usableFromInline
     static func minimumCount(
         _ value: IETF.RFC.`8259`.Value,
-        depth: Int = 0,
         options: IETF.RFC.`8259`.Encode.Options
     ) -> Int {
+        let count =
+            options.prettyPrint
+            ? minimumCount(value, depth: 0, line: 1, indent: size(options.indent.bytes.count), name: 4)
+            : minimumCount(value, depth: 0, line: 0, indent: 0, name: 3)
+        return Int(clamping: count)
+    }
+
+    private static func minimumCount(
+        _ value: IETF.RFC.`8259`.Value,
+        depth: Int,
+        line: Cardinal,
+        indent: Cardinal,
+        name: Cardinal
+    ) -> Cardinal {
         switch value {
-        case .null, .bool(true): 4
-        case .bool(false): 5
-        case .number(let number): number.original.indices.count
-        case .string(let string): string.utf8.count + 2
+        case .null, .bool(true): return 4
+        case .bool(false): return 5
+        case .number(let number): return size(number.original.count)
+        case .string(let string): return size(string.utf8.count).add.saturating(2)
 
         case .array(let array):
-            depth == IETF.RFC.`8259`.Encode.Encoder.recursion
-                ? 2
-                : array.reduce(minimumFrame(count: array.count, depth: depth, options: options)) {
-                    $0 + minimumCount($1, depth: depth + 1, options: options)
-                }
+            guard depth < Encoder.recursion else { return 2 }
+            let inner = line.add.saturating(indent)
+            var total = minimumFrame(count: array.count, line: line)
+            for element in array {
+                total = total.add.saturating(inner).add.saturating(
+                    minimumCount(element, depth: depth &+ 1, line: inner, indent: indent, name: name)
+                )
+            }
+            return total
 
         case .object(let object):
-            depth == IETF.RFC.`8259`.Encode.Encoder.recursion
-                ? 2
-                : object.reduce(minimumFrame(count: object.count, depth: depth, options: options)) {
-                    $0 + $1.key.utf8.count + (options.prettyPrint ? 4 : 3)
-                        + minimumCount($1.value, depth: depth + 1, options: options)
-                }
+            guard depth < Encoder.recursion else { return 2 }
+            let inner = line.add.saturating(indent)
+            var total = minimumFrame(count: object.count, line: line)
+            for (key, value) in object {
+                total = total.add.saturating(inner).add.saturating(size(key.utf8.count)).add.saturating(name)
+                    .add.saturating(minimumCount(value, depth: depth &+ 1, line: inner, indent: indent, name: name))
+            }
+            return total
         }
     }
 
-    private static func minimumFrame(count: Int, depth: Int, options: IETF.RFC.`8259`.Encode.Options) -> Int {
-        let compact = max(2, count + 1)
-        guard options.prettyPrint, count > 0 else { return compact }
-        let width = options.indent.bytes.count
-        return compact + count * (1 + (depth + 1) * width) + 1 + depth * width
+    private static func minimumFrame(count: Int, line: Cardinal) -> Cardinal {
+        count == 0 ? 2 : size(count).add.saturating(1).add.saturating(line)
+    }
+
+    private static func size(_ count: Int) -> Cardinal {
+        Cardinal(UInt(clamping: count))
     }
 }

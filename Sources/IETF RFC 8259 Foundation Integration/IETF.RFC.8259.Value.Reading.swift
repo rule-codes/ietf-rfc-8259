@@ -20,11 +20,7 @@
     extension IETF.RFC.`8259`.Value.Reading {
 
         static func error(_ description: Swift.String) -> NSError {
-            NSError(
-                domain: NSCocoaErrorDomain,
-                code: CocoaError.propertyListReadCorrupt.rawValue,
-                userInfo: [NSDebugDescriptionErrorKey: description]
-            )
+            IETF.RFC.`8259`.Value.refusal(description)
         }
 
         private static var end: NSError { error("Unexpected end of file during JSON parse.") }
@@ -68,7 +64,7 @@
                 switch octets[position] {
                 case UInt8(ascii: "["), UInt8(ascii: "{"):
                     let isObject = octets[position] == UInt8(ascii: "{")
-                    position += 1
+                    position &+= 1
                     guard open.count < 512 else {
                         throw Self.error(
                             "Too many nested arrays or dictionaries around character \(position)."
@@ -80,7 +76,7 @@
                         open.append(container)
                         continue
                     }
-                    position += 1
+                    position &+= 1
                     value = isObject ? container.members : container.elements
 
                 case UInt8(ascii: "\""):
@@ -88,15 +84,15 @@
 
                 case UInt8(ascii: "t"):
                     try literal("true")
-                    value = NSNumber(value: true)
+                    value = IETF.RFC.`8259`.Value.foundation(true)
 
                 case UInt8(ascii: "f"):
                     try literal("false")
-                    value = NSNumber(value: false)
+                    value = IETF.RFC.`8259`.Value.foundation(false)
 
                 case UInt8(ascii: "n"):
                     try literal("null")
-                    value = NSNull()
+                    value = IETF.RFC.`8259`.Value.foundationNull
 
                 case UInt8(ascii: "-"), UInt8(ascii: "0")...UInt8(ascii: "9"):
                     value = try number()
@@ -106,30 +102,30 @@
                 }
 
                 while true {
-                    guard let last = open.indices.last else {
+                    guard var container = open.popLast() else {
                         try trailing()
                         return value
                     }
-                    let isObject = open[last].isObject
+                    let isObject = container.isObject
                     if isObject {
-                        open[last].members[open[last].name] = value
+                        container.members[container.name] = value
                     } else {
-                        open[last].elements.append(value)
+                        container.elements.append(value)
                     }
 
                     let close = isObject ? UInt8(ascii: "}") : UInt8(ascii: "]")
                     let octet = try next()
                     if octet == UInt8(ascii: ",") {
-                        position += 1
+                        position &+= 1
                         if try next() != close {
-                            if isObject { open[last].name = try name() }
+                            if isObject { container.name = try name() }
+                            open.append(container)
                             break
                         }
                     } else if octet != close {
                         throw Self.unexpected(at: position)
                     }
-                    position += 1
-                    let container = open.removeLast()
+                    position &+= 1
                     value = isObject ? container.members : container.elements
                 }
             }
@@ -140,7 +136,7 @@
                 guard Self.isWhitespace(octets[position]) else {
                     throw Self.unexpected(at: position)
                 }
-                position += 1
+                position &+= 1
             }
         }
 
@@ -152,21 +148,21 @@
             while position < octets.count {
                 let octet = octets[position]
                 guard Self.isWhitespace(octet) else { return octet }
-                position += 1
+                position &+= 1
             }
             throw Self.end
         }
 
         private mutating func read() -> UInt8? {
             guard position < octets.count else { return nil }
-            defer { position += 1 }
+            defer { position &+= 1 }
             return octets[position]
         }
 
         private mutating func name() throws(NSError) -> Swift.String {
             let name = try string()
             guard try next() == UInt8(ascii: ":") else { throw Self.unexpected(at: position) }
-            position += 1
+            position &+= 1
             _ = try next()
             return name
         }
@@ -174,15 +170,18 @@
         private mutating func literal(_ literal: Swift.String) throws(NSError) {
             for expected in literal.utf8 {
                 guard let octet = read(), octet == expected else {
-                    throw position >= octets.count ? Self.end : Self.unexpected(at: position - 1)
+                    throw position >= octets.count ? Self.end : Self.unexpected(at: position &- 1)
                 }
             }
         }
 
-        private func text(_ range: some RangeExpression<Int>) throws(NSError) -> Swift.String {
-            let raw = octets[range]
+        private func part(from start: Int, to end: Int) -> ArraySlice<UInt8> {
+            octets[start..<end]
+        }
+
+        private func text(from start: Int, to end: Int) throws(NSError) -> Swift.String {
+            let raw = part(from: start, to: end)
             guard let text = Swift.String(bytes: raw, encoding: .utf8) else {
-                let start = range.relative(to: octets).lowerBound
                 throw Self.error(
                     "Invalid UTF-8 sequence \(Data(raw)) starting from character \(start)."
                 )
@@ -191,29 +190,28 @@
         }
 
         private mutating func string() throws(NSError) -> Swift.String {
-            guard let quote = read() else { throw Self.end }
-            guard quote == UInt8(ascii: "\"") else { throw Self.unexpected(at: position - 1) }
+            guard read() == UInt8(ascii: "\"") else { throw Self.unexpected(at: position &- 1) }
 
             var result = ""
             var start = position
             while position < octets.count {
                 switch octets[position] {
                 case UInt8(ascii: "\""):
-                    result += try text(start..<position)
-                    position += 1
+                    result += try text(from: start, to: position)
+                    position &+= 1
                     return result
 
                 case 0...31:
-                    _ = try text(start...position)
+                    _ = try text(from: start, to: position &+ 1)
                     throw Self.error("Unescaped control character around character \(position).")
 
                 case UInt8(ascii: "\\"):
-                    result += try text(start..<position)
+                    result += try text(from: start, to: position)
                     result.unicodeScalars.append(try escape())
                     start = position
 
                 default:
-                    position += 1
+                    position &+= 1
                 }
             }
             throw Self.end
@@ -221,7 +219,7 @@
 
         private mutating func escape() throws(NSError) -> Unicode.Scalar {
             let start = position
-            position += 1
+            position &+= 1
             guard let octet = read() else { throw Self.end }
 
             switch octet {
@@ -243,15 +241,15 @@
                         low = try hexadecimal()
                     }
                     guard low & 0xFC00 == 0xDC00 else {
-                        _ = try text(start..<position)
+                        _ = try text(from: start, to: position)
                         throw Self.error(
                             "Unexpected end of file during string parse (expected low-surrogate code point but did not find one)."
                         )
                     }
-                    value = (value - 0xD800) * 0x400 + (low - 0xDC00) + 0x10000
+                    value = IETF.RFC.`8259`.scalar(high: value, low: low)
                 }
                 guard let scalar = Unicode.Scalar(value) else {
-                    _ = try text(start..<position)
+                    _ = try text(from: start, to: position)
                     throw Self.error(
                         "Unable to convert hex escape sequence (no high character) to UTF8-encoded character."
                     )
@@ -259,16 +257,16 @@
                 return scalar
 
             default:
-                _ = try text(start..<position)
+                _ = try text(from: start, to: position)
                 throw Self.error("Invalid escape sequence around character \(start).")
             }
         }
 
         private mutating func hexadecimal() throws(NSError) -> UInt32 {
             let start = position
-            guard octets.count - position >= 4 else { throw Self.end }
-            let digits = octets[position..<position + 4]
-            position += 4
+            guard octets.count &- position >= 4 else { throw Self.end }
+            let digits = part(from: position, to: position &+ 4)
+            position &+= 4
 
             var value: UInt32 = 0
             for digit in digits {
@@ -293,7 +291,7 @@
             var part = Part.integer
             var digits = octets[position] == UInt8(ascii: "-") ? 0 : 1
             var hasLeadingZero = octets[position] == UInt8(ascii: "0")
-            position += 1
+            position &+= 1
 
             scan: while position < octets.count {
                 let octet = octets[position]
@@ -305,7 +303,7 @@
                     if octet == UInt8(ascii: "0"), digits == 0, part == .integer {
                         hasLeadingZero = true
                     }
-                    digits += 1
+                    digits &+= 1
 
                 case UInt8(ascii: "."):
                     guard digits > 0, part == .integer else { throw Self.unexpected(at: position) }
@@ -335,11 +333,11 @@
                 default:
                     throw Self.unexpected(at: position)
                 }
-                position += 1
+                position &+= 1
             }
             guard digits > 0 else { throw Self.end }
 
-            let text = Swift.String(decoding: octets[start..<position], as: UTF8.self)
+            let text = Swift.String(decoding: self.part(from: start, to: position), as: UTF8.self)
             guard let number = Self.number(text) else {
                 hasUnrepresentableNumber = true
                 return Unrepresentable(text: text)
@@ -354,20 +352,24 @@
 
             if isInteger {
                 if text.hasPrefix("-") {
-                    if count <= 19, let value = Int64(text) { return NSNumber(value: value) }
+                    if count <= 19, let value = Int64(text) { return IETF.RFC.`8259`.Number.Parsed.integer(value).foundation }
                 } else {
-                    if count <= 20, let value = UInt64(text) { return NSNumber(value: value) }
+                    if count <= 20, let value = UInt64(text) {
+                        return IETF.RFC.`8259`.Number.Parsed.unsigned(value).foundation
+                    }
                 }
             }
 
             let exponent = exponentMark.flatMap { Int(text[text.index(after: $0)...]) } ?? 0
             if count > 17, exponent >= -128, exponent <= 127,
-                let decimal = Decimal(string: text), decimal.isFinite
+                let decimal = IETF.RFC.`8259`.Value.foundation(decimal: text)
             {
-                return NSDecimalNumber(decimal: decimal)
+                return decimal
             }
 
-            if let value = Double(text), value.isFinite { return NSNumber(value: value) }
+            if let value = Double(text), value.isFinite {
+                return IETF.RFC.`8259`.Number.Parsed.float(value).foundation
+            }
             return nil
         }
 

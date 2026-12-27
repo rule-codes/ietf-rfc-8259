@@ -2,6 +2,7 @@
     import Byte
     import IETF_RFC_8259_YAML
     import Testing
+    import YAML
 
     @Suite struct `IETF.RFC.8259.Value+YAML Tests` {
 
@@ -33,6 +34,39 @@
         @Test(arguments: ["a: .inf", "a: .nan", "? [1]\n: 2", "1.5: a", "a: !custom b", "&a [*a]", "1: a\n\"1\": b"])
         func `what a JSON value cannot hold is refused`(text: String) {
             #expect(throws: IETF.RFC.`8259`.Value.Error.self) { try IETF.RFC.`8259`.Value(yaml: text) }
+        }
+
+        @Test
+        func `a refusal names what is wrong`() {
+            func refusal(_ text: String, limits: YAML.Limits = .default) -> String {
+                do throws(IETF.RFC.`8259`.Value.Error) {
+                    return "\(try IETF.RFC.`8259`.Value(yaml: text, limits: limits))"
+                } catch {
+                    switch error {
+                    case .parse: return "parse"
+                    case .compose: return "compose"
+                    case .key: return "key"
+                    case .tag: return "tag"
+                    case .number(let text): return "number \(text)"
+                    case .recursion: return "recursion"
+                    case .size: return "size"
+                    }
+                }
+            }
+            #expect(refusal("a: [1") == "parse")
+            #expect(refusal("a: *missing") == "compose")
+            #expect(refusal("a: !custom [1]") == "tag")
+            #expect(refusal("a: !custom {b: 1}") == "tag")
+            #expect(refusal("a: .inf") == "number inf")
+            #expect(refusal("&a [*a]") == "recursion")
+            #expect(refusal("&a {b: *a}") == "recursion")
+            #expect(refusal("[&a [1], *a]") == "[[1], [1]]")
+            let grown = "a: &a [x, x, x, x]\nb: [*a, *a, *a]"
+            #expect(refusal(grown, limits: YAML.Limits(nodes: 21)) == "size")
+            #expect(refusal(grown, limits: YAML.Limits(nodes: 22)) != "size")
+            #expect(refusal("1: a\n\"1\": b") == "key")
+            #expect(refusal("a: &a [[x]]\nb: [*a]", limits: YAML.Limits(depth: 3)) == "size")
+            #expect(refusal("a: &a [[x]]\nb: [*a]", limits: YAML.Limits(depth: 4)) != "size")
         }
 
         @Test

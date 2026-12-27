@@ -11,6 +11,11 @@ extension IETF.RFC.`8259` {
         lhs == rhs && lhs.utf8.elementsEqual(rhs.utf8)
     }
 
+    @inlinable
+    package static func scalar(high: UInt32, low: UInt32) -> UInt32 {
+        0x10000 &+ ((high & 0x3FF) << 10 | (low & 0x3FF))
+    }
+
     static func quoted(_ string: String) -> String {
         var result: [UInt8] = [UInt8(ascii: "\"")]
         for byte in string.utf8 {

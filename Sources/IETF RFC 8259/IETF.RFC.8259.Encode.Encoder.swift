@@ -94,7 +94,7 @@ extension IETF.RFC.`8259`.Encode.Encoder {
     }
 
     @inlinable
-    mutating func encodeString<Buffer: Swift.RangeReplaceableCollection>(
+    package mutating func encodeString<Buffer: Swift.RangeReplaceableCollection>(
         _ string: String,
         into buffer: inout Buffer
     ) where Buffer.Element == UInt8 {
@@ -205,7 +205,7 @@ extension IETF.RFC.`8259`.Encode.Encoder {
     ) where Buffer.Element == UInt8 {
 
         for shift in stride(from: 12, through: 0, by: -4) {
-            if let digit = ASCII.Hexadecimal.code(UInt8((value >> UInt16(shift)) & 0x0F), case: .lower) {
+            if let digit = ASCII.Hexadecimal.code(UInt8((value >> UInt16(truncatingIfNeeded: shift)) & 0x0F), case: .lower) {
                 buffer.append(digit.underlying)
             }
         }
@@ -219,7 +219,7 @@ extension IETF.RFC.`8259`.Encode.Encoder {
         buffer.append(ASCII.Code.leftBracket.underlying)
 
         guard depth < limit else {
-            throw .depthExceeded(maxDepth: Cardinal(UInt(limit)))
+            throw .depthExceeded(maxDepth: Cardinal(UInt(clamping: limit)))
         }
         depth += 1
 
@@ -256,7 +256,7 @@ extension IETF.RFC.`8259`.Encode.Encoder {
         buffer.append(ASCII.Code.leftBrace.underlying)
 
         guard depth < limit else {
-            throw .depthExceeded(maxDepth: Cardinal(UInt(limit)))
+            throw .depthExceeded(maxDepth: Cardinal(UInt(clamping: limit)))
         }
         depth += 1
 

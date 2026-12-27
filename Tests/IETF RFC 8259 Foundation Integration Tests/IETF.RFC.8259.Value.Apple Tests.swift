@@ -98,9 +98,55 @@ extension IETF.RFC.`8259`.Value.Apple {
             ("[0.12345678901234567]", "read [double 0.12345678901234566]"),
             ("[12345678901234567.5]", "read [decimal 12345678901234567.5]"),
             ("[-0.0]", "read [double -0.0]"),
+            ("[-9223372036854775808]", "read [integer -9223372036854775808]"),
+            ("[-9223372036854775809]", "read [decimal -9223372036854775809]"),
+            ("[true,false,null]", "read [integer 1,integer 0,<null>]"),
+            (#"["\"\\\/\b\f\n\r\t\u00e9\uD83D\uDE00a"]"#, "read [\"\\/\u{08}\u{0C}\n\r\té😀a]"),
+            ("[[1],{\"a\":[]}]", "read [[integer 1],{a:[]}]"),
+            ("[1.5e3]", "read [double 1500.0]"),
         ])
         func `a text is read as Apple's reader reads it`(text: String, object: String) {
             #expect(Self.outcome([UInt8](text.utf8)) == object)
+        }
+
+        @Test(
+            arguments: [
+                ([], false), (.mutableContainers, true), (.mutableLeaves, false),
+            ] as [(JSONSerialization.ReadingOptions, Bool)]
+        )
+        func `a container is mutable where that is asked`(options: JSONSerialization.ReadingOptions, isMutable: Bool) throws {
+            let array = try IETF.RFC.`8259`.Value.Apple.object(of: Data("[1]".utf8), options: options)
+            #expect((array is NSMutableArray) == isMutable)
+            let members = try IETF.RFC.`8259`.Value.Apple.object(of: Data(#"{"a":1}"#.utf8), options: options)
+            #expect((members is NSMutableDictionary) == isMutable)
+        }
+
+        @Test func `a string with an escape is mutable where that is asked`() throws {
+            let leaf = { (text: String, options: JSONSerialization.ReadingOptions) in
+                try IETF.RFC.`8259`.Value.Apple.object(of: Data(text.utf8), options: options.union(.fragmentsAllowed))
+            }
+            #expect(try leaf(#""a\n""#, .mutableLeaves) is NSMutableString)
+            #expect(try leaf(#""""#, .mutableLeaves) is NSMutableString)
+            #expect(try !(leaf(#""a""#, .mutableLeaves) is NSMutableString))
+            #expect(try !(leaf(#""a\n""#, []) is NSMutableString))
+        }
+
+        @Test func `a string is repeated until another takes its slot`() throws {
+            let octets = [UInt8](#"["a\u0041","b","a\u0041",""]"#.utf8)
+            var reading = IETF.RFC.`8259`.Value.Apple(octets, from: 0, options: [])
+            let texts = [2..<9, 12..<13, 16..<23, 26..<26].map { reading.isRepeated($0) }
+            #expect(texts == [false, false, true, true])
+            var shared = IETF.RFC.`8259`.Value.Apple([UInt8]("c95d7c95d8c95".utf8), from: 0, options: [])
+            #expect([0..<3, 3..<5, 5..<8, 8..<10, 10..<13].map { shared.isRepeated($0) } == [false, false, false, false, true])
+        }
+
+        @Test func `a name counts for the strings after it only where leaves are mutable`() throws {
+            for (options, isRepeated) in [(.mutableLeaves, true), ([], false)] as [(JSONSerialization.ReadingOptions, Bool)] {
+                var reading = IETF.RFC.`8259`.Value.Apple([UInt8](#"{"a":1}"#.utf8), from: 0, options: options)
+                _ = try reading.value()
+                let given = reading.isRepeated(2..<3)
+                #expect(given == isRepeated)
+            }
         }
 
         @Test func `an escape that is refused goes before an octet that is no UTF-8`() {
@@ -187,6 +233,13 @@ extension IETF.RFC.`8259`.Value.Apple {
                 ([0x00, 0x5B, 0x00, 0x00, 0x5D, 0x00], "JSON text did not start"),
                 ([0xFE, 0xFF, 0x00, 0xFF, 0x00, 0x61], "Unable to convert data to a string using"),
                 ([0xFE, 0xFF, 0x00, 0xFF, 0x5B, 0, 0, 0, 0x5D, 0, 0, 0], "read []"),
+                ([0xFE, 0xFF, 0x00, 0x5B, 0x00, 0x5D], "read []"), ([0xFF, 0xFE, 0x5B, 0x00, 0x5D, 0x00], "read []"),
+                ([0x00, 0x5B, 0x00, 0x5D, 0x00, 0x20], "read []"),
+                ([0x00, 0x5B, 0x00, 0x31, 0x00, 0x5D], "read [integer 1]"),
+                ([0x5B, 0x00, 0x00, 0x00, 0x5D, 0x00, 0x00, 0x00], "read []"),
+                ([0x00, 0x00, 0x00, 0x00, 0x5B, 0x5D], "JSON text did not start"),
+                ([0xEF, 0xBB, 0xBF], "JSON text did not start"), ([0xFE, 0xFF], "JSON text did not start"),
+                ([0xFF, 0xFE, 0x5B, 0x00, 0x00, 0xD8], "JSON text did not have any content"),
                 ([0xFE, 0xFF, 0x00, 0xFF, 0, 0, 0, 0x5B, 0, 0, 0, 0x5D], "Unable to convert data to a string using"),
             ] as [([UInt8], String)]
         )
@@ -204,6 +257,12 @@ extension IETF.RFC.`8259`.Value.Apple {
                 options: [.fragmentsAllowed, .mutableLeaves]
             )
             #expect(object is NSMutableString == isMutable)
+        }
+
+        @Test func `a mark alone and a number that ends the text are named where fragments are allowed`() {
+            #expect(Self.outcome([0xFF, 0xFE], .fragmentsAllowed) == "Invalid value around line 1, column 0.")
+            #expect(Self.outcome([0x2D], .fragmentsAllowed) == "Number with minus sign but no digits around line 1, column 0.")
+            #expect(Self.outcome([0x37], .fragmentsAllowed) == "read integer 7")
         }
     }
 }

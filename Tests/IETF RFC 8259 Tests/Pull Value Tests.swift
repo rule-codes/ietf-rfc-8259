@@ -57,6 +57,67 @@ extension IETF.RFC.`8259`.Pull.Tokens.Test.Unit {
         #expect(number.original.string == text)
     }
 
+    @Test(arguments: [
+        ("", "Unexpected end of input at line 1, column 1 (byte 0), expected JSON value"), ("1", "Unexpected 0x31 at line 1, column 1 (byte 0), expected JSON value"),
+        (#""a\"#, "Unexpected end of input at line 1, column 4 (byte 3), expected JSON value"),
+        ("\"\\n\u{1F}\"", "Invalid string at line 1, column 4 (byte 3): unescaped control character 0x1f"),
+        (#""\u00"#, "Invalid string at line 1, column 6 (byte 5): invalid \\uXXXX escape sequence"),
+        (#""\uD83D\n""#, "Invalid string at line 1, column 9 (byte 8): invalid \\uXXXX escape sequence"),
+        (#""\uD83D\u0041""#, "Invalid string at line 1, column 14 (byte 13): invalid \\uXXXX escape sequence"),
+    ])
+    func `text that is no string is refused where it goes wrong`(_ text: String, _ error: String) {
+        guard case .failure(let failure) = string(text) else {
+            Issue.record("accepted")
+            return
+        }
+        #expect(failure.description == error)
+    }
+
+    @Test(arguments: [#""\u0041\"#, #""\u0041\é""#])
+    func `an escape after a hexadecimal one is judged on its own`(_ text: String) {
+        #expect(throws: IETF.RFC.`8259`.Error.self) { try IETF.RFC.`8259`.Pull.Tokens.Test.Unit.skip(text) }
+    }
+
+    static func skip(_ text: String) throws(IETF.RFC.`8259`.Error) {
+        let bytes = Array(text.utf8).map(Byte.init(bitPattern:))
+        let span = bytes.span
+        var scanner = Lexer.Scanner(span)
+        try IETF.RFC.`8259`.Pull.Tokens.skipString(scanner: &scanner)
+    }
+
+    @Test
+    func `the first and the last pair of surrogates are read`() throws {
+        #expect(try string(#""\uD800\uDC00\uDBFF\uDFFF""#).get() == "\u{10000}\u{10FFFF}")
+    }
+
+    @Test
+    func `reading a value takes a stream out of its first state`() throws {
+        let string = [Byte](utf8: #""a""#)
+        let content = string.span
+        var strings = Lexer.Pull.Stream<IETF.RFC.`8259`.Pull.Tokens>(content)
+        let text = try strings.currentString()
+        let isStarted = !strings.isPristine
+        #expect(text == "a" && isStarted)
+        let number = [Byte](utf8: "1")
+        let digits = number.span
+        var numbers = Lexer.Pull.Stream<IETF.RFC.`8259`.Pull.Tokens>(digits)
+        let value = try numbers.currentNumber().int
+        let isBegun = !numbers.isPristine
+        #expect(value == 1 && isBegun)
+    }
+
+    @Test(arguments: ["", "1a", "1.5", "+1"])
+    func `text that is no whole number has no integer value`(_ text: String) {
+        let bytes = Array(text.utf8).map(Byte.init(bitPattern:))
+        #expect(_lexInteger(bytes.span) == nil)
+        #expect(text.isEmpty || _lexUnsigned(bytes.span) == nil)
+    }
+
+    @Test
+    func `a number below Int64 is a double`() throws {
+        #expect(try number("-9223372036854775809").get().parsed == .float(-9_223_372_036_854_775_808.0))
+    }
+
     @Test
     func `an integer past Int64 is unsigned, and one past UInt64 is a double`() throws {
         #expect(try number("9223372036854775808").get().uint64 == 9_223_372_036_854_775_808)

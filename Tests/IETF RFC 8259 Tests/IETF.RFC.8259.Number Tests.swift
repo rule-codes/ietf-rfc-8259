@@ -25,6 +25,18 @@ extension `IETF.RFC.8259.Number Tests`.Test {
 
 extension `IETF.RFC.8259.Number Tests`.Test {
 
+    @Test
+    func `a number is read in the form it was parsed as`() throws {
+        let signed = IETF.RFC.`8259`.Number(-7)
+        let unsigned = IETF.RFC.`8259`.Number(UInt64.max)
+        let floating = try #require(IETF.RFC.`8259`.Number(2.5))
+        #expect([signed.int64, unsigned.int64, floating.int64] == [-7, nil, nil])
+        #expect([signed.uint64, unsigned.uint64, floating.uint64] == [nil, .max, nil])
+        #expect([signed.double, unsigned.double, floating.double] == [-7, 18_446_744_073_709_551_616, 2.5])
+        #expect(IETF.RFC.`8259`.Number(unchecked: .unsigned(7), original: signed.original).int == 7)
+        #expect([signed.isFloatingPoint, unsigned.isFloatingPoint, floating.isFloatingPoint] == [false, false, true])
+    }
+
     @Test(arguments: [Double.nan, .infinity, -.infinity])
     func `a Double that is not finite is no number`(_ value: Double) {
         #expect(IETF.RFC.`8259`.Number(value) == nil)

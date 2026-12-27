@@ -42,6 +42,12 @@ extension `IETF.RFC.8259.Decode Tests`.Test.`Edge Case` {
     }
 
     @Test
+    func `members says whether the text is an object`() throws {
+        #expect(try IETF.RFC.`8259`.Decode.members([Byte](utf8: "{}").span) { _, _ in })
+        #expect(try !IETF.RFC.`8259`.Decode.members([Byte](utf8: "[1]").span) { _, _ in })
+    }
+
+    @Test
     func `empty input is an unexpected end`() {
         #expect {
             try `IETF.RFC.8259.Decode Tests`.parse("  ")

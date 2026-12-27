@@ -38,23 +38,23 @@ extension IETF.RFC.`8259`.Value {
                 let isObject = token == .objectStart
                 let bit: UInt64 = 1 << (level % 64)
                 if isObject { objects[level / 64] |= bit } else { objects[level / 64] &= ~bit }
-                level += 1
+                level &+= 1
                 takesValue = !isObject
                 takesName = isObject
                 takesEnd = true
 
             case .objectEnd, .arrayEnd:
                 guard takesEnd, level > 0,
-                    (objects[(level - 1) / 64] >> ((level - 1) % 64)) & 1 == (token == .objectEnd ? 1 : 0)
+                    (objects[(level &- 1) / 64] >> ((level &- 1) % 64)) & 1 == (token == .objectEnd ? 1 : 0)
                 else { return false }
-                level -= 1
+                level &-= 1
                 takesValue = false
                 takesName = false
                 takesEnd = level > 0
 
             case .comma:
                 guard takesEnd, !takesValue, !takesName else { return false }
-                takesName = (objects[(level - 1) / 64] >> ((level - 1) % 64)) & 1 == 1
+                takesName = (objects[(level &- 1) / 64] >> ((level &- 1) % 64)) & 1 == 1
                 takesValue = !takesName
                 takesEnd = false
 
@@ -112,11 +112,11 @@ extension IETF.RFC.`8259`.Value {
                 takesName = token == .objectStart
                 if takesName, names.capacity == 0 { names.reserveCapacity(16) }
                 open[level] = values.count << 1 | (takesName ? 1 : 0)
-                level += 1
+                level &+= 1
                 continue
 
             case .comma:
-                takesName = open[level - 1] & 1 == 1
+                takesName = open[level &- 1] & 1 == 1
                 continue
 
             case .colon:
@@ -124,20 +124,20 @@ extension IETF.RFC.`8259`.Value {
                 continue
 
             case .arrayEnd:
-                level -= 1
+                level &-= 1
                 let start = open[level] >> 1
                 if level == 0 { return values }
                 value = Swift.Array(values[start...])
                 values.removeSubrange(start...)
 
             case .objectEnd:
-                level -= 1
+                level &-= 1
                 let start = open[level] >> 1
-                let count = values.count - start
-                let first = names.count - count
+                let count = values.count &- start
+                let first = names.count &- count
                 var members = [String: Any](minimumCapacity: count)
                 for offset in 0..<count
-                where members.updateValue(values[start + offset], forKey: names[first + offset]) != nil {
+                where members.updateValue(values[start &+ offset], forKey: names[first &+ offset]) != nil {
                     return nil
                 }
                 values.removeSubrange(start...)
@@ -158,13 +158,13 @@ extension IETF.RFC.`8259`.Value {
                 value = number
 
             case .null:
-                value = NSNull()
+                value = foundationNull
 
             case .true:
-                value = NSNumber(value: true)
+                value = foundation(true)
 
             case .false:
-                value = NSNumber(value: false)
+                value = foundation(false)
 
             case .unknown:
                 return nil

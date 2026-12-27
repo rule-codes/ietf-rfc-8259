@@ -9,7 +9,7 @@ extension IETF.RFC.`8259`.Value {
         private var position = 0
         private var recent: [UInt8: [UInt8]] = [:]
 
-        private init(
+        init(
             _ octets: [UInt8],
             from position: Int,
             options: JSONSerialization.ReadingOptions
@@ -28,11 +28,7 @@ extension IETF.RFC.`8259`.Value.Apple {
         options: JSONSerialization.ReadingOptions
     ) throws(NSError) -> Any {
         guard !text.isEmpty else {
-            throw NSError(
-                domain: NSCocoaErrorDomain,
-                code: CocoaError.propertyListReadCorrupt.rawValue,
-                userInfo: [NSDebugDescriptionErrorKey: "Unable to parse empty data."]
-            )
+            throw IETF.RFC.`8259`.Value.refusal("Unable to parse empty data.")
         }
         let head = [UInt8](text.prefix(4))
         let encoding: (width: Int, bigEndian: Bool)?
@@ -82,7 +78,7 @@ extension IETF.RFC.`8259`.Value.Apple {
         width: Int,
         bigEndian: Bool
     ) throws(NSError) -> [UInt8] {
-        let whole = text.count - text.count % width
+        let whole = text.count & (width == 4 ? ~3 : ~1)
         if whole > 0 {
             let units = text.prefix(whole)
             if let octets = IETF.RFC.`8259`.Value.utf8(units, width: width, bigEndian: bigEndian) {
@@ -90,18 +86,13 @@ extension IETF.RFC.`8259`.Value.Apple {
             }
             if width == 2 { return [] }
         }
-        throw NSError(
-            domain: NSCocoaErrorDomain,
-            code: CocoaError.propertyListReadCorrupt.rawValue,
-            userInfo: [
-                NSDebugDescriptionErrorKey:
-                    "Unable to convert data to a string using the detected encoding. The data may be corrupt."
-            ]
+        throw IETF.RFC.`8259`.Value.refusal(
+            "Unable to convert data to a string using the detected encoding. The data may be corrupt."
         )
     }
 
     private static func unmarked(_ head: [UInt8], count: Int) -> (width: Int, bigEndian: Bool)? {
-        guard count > 4 else { return nil }
+        guard count > 4, head.count == 4 else { return nil }
         if head == [0, 0, 0, 0] { return nil }
         if head[0] == 0, head[1] == 0, head[2] == 0 { return (4, true) }
         if head[1] == 0, head[2] == 0, head[3] == 0 { return (4, false) }
@@ -127,7 +118,7 @@ extension IETF.RFC.`8259`.Value.Apple {
             }
         }
         return failure(
-            describedAs: "\(message) around line \(line), column \(index - start).",
+            describedAs: "\(message) around line \(line), column \(index &- start).",
             at: index
         )
     }
@@ -160,6 +151,18 @@ extension IETF.RFC.`8259`.Value.Apple {
     private func failure(_ message: Swift.String, at index: Int) -> NSError {
         Self.failure(message, in: octets, at: index)
     }
+
+    private static let digits = UInt8(0x30)...0x39
+
+    private var current: UInt8? { octet(at: position) }
+
+    private func octet(at index: Int) -> UInt8? {
+        octets.indices.contains(index) ? octets[index] : nil
+    }
+
+    private func part(from start: Int, to end: Int) -> ArraySlice<UInt8> {
+        octets[start..<end]
+    }
 }
 
 extension IETF.RFC.`8259`.Value.Apple {
@@ -178,12 +181,12 @@ extension IETF.RFC.`8259`.Value.Apple {
         }
     }
 
-    private mutating func value() throws(NSError) -> Any {
+    mutating func value() throws(NSError) -> Any {
         skip()
         guard position < octets.count else {
             throw failure("JSON text did not have any content", at: position)
         }
-        let first = octets[position]
+        let first = current
         guard
             first == UInt8(ascii: "[") || first == UInt8(ascii: "{")
                 || options.contains(.fragmentsAllowed)
@@ -207,17 +210,17 @@ extension IETF.RFC.`8259`.Value.Apple {
                 throw failure("Too many nested arrays or dictionaries", at: position)
             }
             var value: Any
-            switch octets[position] {
+            switch current {
             case UInt8(ascii: "["), UInt8(ascii: "{"):
-                var container = Container(isObject: octets[position] == UInt8(ascii: "{"))
-                position += 1
+                var container = Container(isObject: current == UInt8(ascii: "{"))
+                position &+= 1
                 try advance()
-                guard octets[position] == Self.close(container) else {
+                guard current == Self.close(container) else {
                     if container.isObject { container.name = try name() }
                     open.append(container)
                     continue
                 }
-                position += 1
+                position &+= 1
                 value = finished(container)
 
             case UInt8(ascii: "\""):
@@ -225,17 +228,17 @@ extension IETF.RFC.`8259`.Value.Apple {
 
             case UInt8(ascii: "t"):
                 try literal("true")
-                value = NSNumber(value: true)
+                value = IETF.RFC.`8259`.Value.foundation(true)
 
             case UInt8(ascii: "f"):
                 try literal("false")
-                value = NSNumber(value: false)
+                value = IETF.RFC.`8259`.Value.foundation(false)
 
             case UInt8(ascii: "n"):
                 try literal("null")
-                value = NSNull()
+                value = IETF.RFC.`8259`.Value.foundationNull
 
-            case UInt8(ascii: "-"), UInt8(ascii: "0")...UInt8(ascii: "9"):
+            case let octet? where octet == UInt8(ascii: "-") || Self.digits.contains(octet):
                 value = try number()
 
             default:
@@ -243,8 +246,7 @@ extension IETF.RFC.`8259`.Value.Apple {
             }
 
             while true {
-                guard let last = open.indices.last else { return value }
-                let container = open[last]
+                guard var container = open.popLast() else { return value }
                 if container.isObject {
                     if options.contains(.mutableContainers)
                         || container.members.object(forKey: container.name) == nil
@@ -256,21 +258,22 @@ extension IETF.RFC.`8259`.Value.Apple {
                 }
 
                 try separator()
-                if octets[position] == UInt8(ascii: ",") {
-                    position += 1
+                if current == UInt8(ascii: ",") {
+                    position &+= 1
                     try advance()
-                    if octets[position] != Self.close(container) {
-                        if container.isObject { open[last].name = try name() }
+                    if current != Self.close(container) {
+                        if container.isObject { container.name = try name() }
+                        open.append(container)
                         break
                     }
-                } else if octets[position] != Self.close(container) {
+                } else if current != Self.close(container) {
                     throw failure(
                         container.isObject ? "Badly formed object" : "Badly formed array",
                         at: position
                     )
                 }
-                position += 1
-                value = finished(open.removeLast())
+                position &+= 1
+                value = finished(container)
             }
         }
     }
@@ -291,13 +294,13 @@ extension IETF.RFC.`8259`.Value.Apple {
         while position < octets.count {
             let octet = octets[position]
             guard octet == 0x20 || octet == 0x09 || octet == 0x0A || octet == 0x0D else { return }
-            position += 1
+            position &+= 1
         }
     }
 
     private mutating func advance() throws(NSError) {
         guard position < octets.count else {
-            throw failure("Unexpected end of file during JSON parse.", at: position - 1)
+            throw failure("Unexpected end of file during JSON parse.", at: position &- 1)
         }
         try separator()
     }
@@ -310,30 +313,30 @@ extension IETF.RFC.`8259`.Value.Apple {
     }
 
     private mutating func name() throws(NSError) -> NSString {
-        guard octets[position] == UInt8(ascii: "\"") else {
+        guard current == UInt8(ascii: "\"") else {
             throw failure("No string key for value in object", at: position)
         }
-        let start = position + 1
+        let start = position &+ 1
         let (name, _) = try string()
-        if options.contains(.mutableLeaves) { _ = isRepeated(start..<position - 1) }
+        if options.contains(.mutableLeaves) { _ = isRepeated(start..<position &- 1) }
         try separator()
-        guard octets[position] == UInt8(ascii: ":") else {
+        guard current == UInt8(ascii: ":") else {
             throw failure("No value for key in object", at: position)
         }
-        position += 1
+        position &+= 1
         try advance()
         return name as NSString
     }
 
     private mutating func literal(_ literal: Swift.String) throws(NSError) {
         let expected = literal.utf8
-        guard octets.count - position >= expected.count else {
+        guard octets.count &- position >= expected.count else {
             throw failure("Unexpected end of file during JSON parse.", at: position)
         }
-        guard octets[position..<position + expected.count].elementsEqual(expected) else {
+        guard part(from: position, to: position &+ expected.count).elementsEqual(expected) else {
             throw failure("Something looked like a '\(literal)' but wasn't", at: position)
         }
-        position += expected.count
+        position &+= expected.count
     }
 }
 
@@ -341,16 +344,16 @@ extension IETF.RFC.`8259`.Value.Apple {
 
     private mutating func leaf() throws(NSError) -> Any {
         let isMutable = options.contains(.mutableLeaves)
-        let start = position + 1
+        let start = position &+ 1
         let (text, isEscaped) = try string()
         guard isMutable else { return text }
-        let isRepeated = isRepeated(start..<position - 1)
+        let isRepeated = isRepeated(start..<position &- 1)
         return isEscaped || isRepeated ? NSMutableString(string: text) : text
     }
 
-    private mutating func isRepeated(_ range: Range<Int>) -> Bool {
+    mutating func isRepeated(_ range: Range<Int>) -> Bool {
         guard !range.isEmpty else { return true }
-        let text = [UInt8](octets[range])
+        let text = [UInt8](part(from: range.lowerBound, to: range.upperBound))
         var hash: UInt32 = 0x811C_9DC5
         var index = 0
         while index < text.count {
@@ -365,10 +368,10 @@ extension IETF.RFC.`8259`.Value.Apple {
     }
 
     private func closing(_ quote: Int) throws(NSError) -> Int {
-        guard quote + 1 < octets.count else {
+        guard quote &+ 1 < octets.count else {
             throw failure("Unexpected end of file during string parse", at: quote)
         }
-        var index = quote + 1
+        var index = quote &+ 1
         while index < octets.count {
             switch octets[index] {
             case UInt8(ascii: "\""): return index
@@ -384,7 +387,7 @@ extension IETF.RFC.`8259`.Value.Apple {
             case UInt8(ascii: "\\"):
                 index += Self.escape(at: index, in: octets)
 
-            default: index += 1
+            default: index &+= 1
             }
         }
         throw failure("Unterminated string", at: quote)
@@ -393,24 +396,24 @@ extension IETF.RFC.`8259`.Value.Apple {
     private mutating func string() throws(NSError) -> (text: Swift.String, isEscaped: Bool) {
         let quote = position
         let end = try closing(quote)
-        position += 1
+        position &+= 1
         var result: [UInt8] = []
         var start = position
         while position < end {
-            guard octets[position] == UInt8(ascii: "\\") else {
-                position += 1
+            guard current == UInt8(ascii: "\\") else {
+                position &+= 1
                 continue
             }
-            result += octets[start..<position]
+            result += part(from: start, to: position)
             result += Swift.String(try escape(before: end)).utf8
             start = position
         }
-        let isEscaped = start > quote + 1
-        result += octets[start..<end]
+        let isEscaped = start > quote &+ 1
+        result += part(from: start, to: end)
         guard let text = Self.text(result) else {
             throw failure("Unable to convert data to string", at: quote)
         }
-        position = end + 1
+        position = end &+ 1
         return (text, isEscaped)
     }
 
@@ -425,12 +428,12 @@ extension IETF.RFC.`8259`.Value.Apple {
             switch parser.parseScalar(from: &rest) {
             case .valid(let scalar):
                 repaired += scalar
-                index += scalar.count
+                index &+= scalar.count
 
             case .error(let length):
                 guard length == 1, octets[index] == 0xA9 else { return nil }
                 repaired += "\u{FFFD}".utf8
-                index += 1
+                index &+= 1
 
             case .emptyInput:
                 return Swift.String(bytes: repaired, encoding: .utf8)
@@ -440,9 +443,9 @@ extension IETF.RFC.`8259`.Value.Apple {
 
     private mutating func escape(before end: Int) throws(NSError) -> Unicode.Scalar {
         let start = position
-        position += 2
+        position &+= 2
 
-        switch octets[start + 1] {
+        switch octet(at: start &+ 1) {
         case UInt8(ascii: "\""): return "\""
         case UInt8(ascii: "\\"): return "\\"
         case UInt8(ascii: "/"): return "/"
@@ -455,21 +458,21 @@ extension IETF.RFC.`8259`.Value.Apple {
         case UInt8(ascii: "u"):
             var value = try hexadecimal()
             if value & 0xFC00 == 0xD800 {
-                guard octets[position] == UInt8(ascii: "\\"), octets[position + 1] == UInt8(ascii: "u")
+                guard current == UInt8(ascii: "\\"), octet(at: position &+ 1) == UInt8(ascii: "u")
                 else {
                     throw failure(
-                        end - position < 6
+                        end &- position < 6
                             ? "Unexpected end of file during string parse (expected low-surrogate code point but did not find one)."
                             : "Missing low code point in surrogate pair",
                         at: start
                     )
                 }
-                position += 2
+                position &+= 2
                 let low = try hexadecimal()
                 guard low & 0xFC00 == 0xDC00 else {
                     throw failure("Invalid surrogate pair in unicode escape sequence", at: start)
                 }
-                value = (value - 0xD800) * 0x400 + (low - 0xDC00) + 0x10000
+                value = IETF.RFC.`8259`.scalar(high: value, low: low)
             }
             guard let scalar = Unicode.Scalar(value) else {
                 throw failure(
@@ -487,11 +490,11 @@ extension IETF.RFC.`8259`.Value.Apple {
     private mutating func hexadecimal() throws(NSError) -> UInt32 {
         var value: UInt32 = 0
         for _ in 0..<4 {
-            guard let bits = Character(Unicode.Scalar(octets[position])).hexDigitValue else {
+            guard let bits = current.flatMap({ Character(Unicode.Scalar($0)).hexDigitValue }) else {
                 throw failure("Invalid hex digit in unicode escape sequence", at: position)
             }
             value = value << 4 | UInt32(bits)
-            position += 1
+            position &+= 1
         }
         return value
     }
@@ -500,31 +503,31 @@ extension IETF.RFC.`8259`.Value.Apple {
 extension IETF.RFC.`8259`.Value.Apple {
 
     private var isDigit: Bool {
-        position < octets.count && (UInt8(ascii: "0")...UInt8(ascii: "9")).contains(octets[position])
+        current.map(Self.digits.contains) ?? false
     }
 
     private func isAt(_ expected: Unicode.Scalar) -> Bool {
-        position < octets.count && octets[position] == UInt8(ascii: expected)
+        current.map { UInt32($0) == expected.value } ?? false
     }
 
     private func missing(_ message: Swift.String) -> NSError {
-        failure(message, at: min(position, octets.indices.last ?? 0))
+        failure(message, at: min(position, octets.count &- 1))
     }
 
     private mutating func digits() -> Int {
         let start = position
-        while isDigit { position += 1 }
-        return position - start
+        while isDigit { position &+= 1 }
+        return position &- start
     }
 
     private mutating func number() throws(NSError) -> NSNumber {
         let start = position
-        if isAt("-") { position += 1 }
+        if isAt("-") { position &+= 1 }
         guard isDigit else { throw missing("Number with minus sign but no digits") }
 
         var count = 0
         if isAt("0") {
-            position += 1
+            position &+= 1
             guard !isDigit else { throw failure("Number with leading zero", at: position) }
         } else {
             count = digits()
@@ -534,22 +537,22 @@ extension IETF.RFC.`8259`.Value.Apple {
         var isTooLong = false
         if isAt(".") {
             isInteger = false
-            position += 1
+            position &+= 1
             let fraction = digits()
             guard fraction > 0 else {
                 throw missing("Number with decimal point but no additional digits")
             }
-            count += fraction
+            count &+= fraction
         }
 
         if isAt("e") || isAt("E") {
             isInteger = false
-            position += 1
+            position &+= 1
             let exponent = position
             var isSigned = false
             if isAt("+") || isAt("-") {
                 isSigned = true
-                position += 1
+                position &+= 1
             }
             guard digits() > 0 else {
                 if isSigned {
@@ -559,10 +562,10 @@ extension IETF.RFC.`8259`.Value.Apple {
                     ? missing("Number with 'e' but no additional digits")
                     : missing("Number with exponent followed by EoF")
             }
-            isTooLong = position - exponent > 4
+            isTooLong = position &- exponent > 4
         }
 
-        let text = Swift.String(decoding: octets[start..<position], as: UTF8.self)
+        let text = Swift.String(decoding: part(from: start, to: position), as: UTF8.self)
         guard !isTooLong, let number = Self.number(text, isInteger: isInteger, digits: count)
         else {
             throw failure("Number wound up as NaN", at: start)
@@ -577,16 +580,15 @@ extension IETF.RFC.`8259`.Value.Apple {
     ) -> NSNumber? {
         if isInteger {
             if text.hasPrefix("-") {
-                if let value = Int64(text) { return NSNumber(value: value) }
+                if let value = Int64(text) { return IETF.RFC.`8259`.Number.Parsed.integer(value).foundation }
             } else {
-                if let value = UInt64(text) { return NSNumber(value: value) }
+                if let value = UInt64(text) { return IETF.RFC.`8259`.Number.Parsed.unsigned(value).foundation }
             }
         }
         if digits > 17 {
-            guard let decimal = Decimal(string: text), decimal.isFinite else { return nil }
-            return NSDecimalNumber(decimal: decimal)
+            return IETF.RFC.`8259`.Value.foundation(decimal: text)
         }
         guard let value = Double(text), value != .infinity else { return nil }
-        return NSNumber(value: value)
+        return IETF.RFC.`8259`.Number.Parsed.float(value).foundation
     }
 }
