@@ -193,5 +193,17 @@ extension IETF.RFC.`8259`.Value.Apple {
         func `the encodings Apple's reader takes are taken`(octets: [UInt8], start: String) {
             #expect(Self.outcome(octets).hasPrefix(start))
         }
+
+        @Test(arguments: [(#""a""#, false), (#""""#, true), (#""\u0061""#, true)])
+        func `an empty or escaped leaf is mutable when leaves are asked mutable`(
+            text: String,
+            isMutable: Bool
+        ) throws {
+            let object = try IETF.RFC.`8259`.Value.Apple.object(
+                of: Data(text.utf8),
+                options: [.fragmentsAllowed, .mutableLeaves]
+            )
+            #expect(object is NSMutableString == isMutable)
+        }
     }
 }

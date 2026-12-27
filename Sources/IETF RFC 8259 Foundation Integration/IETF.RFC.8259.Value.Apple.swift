@@ -166,9 +166,16 @@ extension IETF.RFC.`8259`.Value.Apple {
 
     private struct Container {
         let isObject: Bool
-        let elements = NSMutableArray()
-        let members = NSMutableDictionary()
-        var name: NSString = ""
+        let elements: NSMutableArray
+        let members: NSMutableDictionary
+        var name: NSString
+
+        init(isObject: Bool) {
+            self.isObject = isObject
+            elements = NSMutableArray()
+            members = NSMutableDictionary()
+            name = ""
+        }
     }
 
     private mutating func value() throws(NSError) -> Any {
