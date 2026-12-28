@@ -140,6 +140,16 @@ extension IETF.RFC.`8259`.Value.Apple {
             #expect([0..<3, 3..<5, 5..<8, 8..<10, 10..<13].map { shared.isRepeated($0) } == [false, false, false, false, true])
         }
 
+        @Test(
+            arguments: [
+                ("a", 0xE40C_292C), ("foobar", 0xBF9C_F968),
+                (#"a\n"#, 0x6F25_3B50), (#"a\u0041b"#, 0x299C_2FB6),
+            ] as [(String, UInt32)]
+        )
+        func `a string's hash is FNV-1a over the first octet of each escape`(text: String, hash: UInt32) {
+            #expect(IETF.RFC.`8259`.Value.Apple.hash(of: [UInt8](text.utf8)) == hash)
+        }
+
         @Test func `a name counts for the strings after it only where leaves are mutable`() throws {
             for (options, isRepeated) in [(.mutableLeaves, true), ([], false)] as [(JSONSerialization.ReadingOptions, Bool)] {
                 var reading = IETF.RFC.`8259`.Value.Apple([UInt8](#"{"a":1}"#.utf8), from: 0, options: options)

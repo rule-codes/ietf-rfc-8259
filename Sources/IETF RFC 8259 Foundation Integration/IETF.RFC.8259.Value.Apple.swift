@@ -1,5 +1,6 @@
 internal import Foundation
 import IETF_RFC_8259
+internal import IETF_RFC_9923
 
 extension IETF.RFC.`8259`.Value {
 
@@ -354,13 +355,18 @@ extension IETF.RFC.`8259`.Value.Apple {
     mutating func isRepeated(_ range: Range<Int>) -> Bool {
         guard !range.isEmpty else { return true }
         let text = [UInt8](part(from: range.lowerBound, to: range.upperBound))
-        var hash: UInt32 = 0x811C_9DC5
+        let slot = UInt8(truncatingIfNeeded: Self.hash(of: text))
+        return recent.updateValue(text, forKey: slot) == text
+    }
+
+    static func hash(of text: [UInt8]) -> UInt32 {
+        var hasher = IETF.RFC.`9923`.`FNV-1a`<UInt32>()
         var index = 0
         while index < text.count {
-            hash = (hash ^ UInt32(text[index])) &* 0x0100_0193
+            hasher.update(with: text[index])
             index += text[index] == UInt8(ascii: "\\") ? Self.escape(at: index, in: text) : 1
         }
-        return recent.updateValue(text, forKey: UInt8(truncatingIfNeeded: hash)) == text
+        return hasher.value
     }
 
     private static func escape(at index: Int, in octets: [UInt8]) -> Int {

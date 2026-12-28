@@ -26,6 +26,7 @@ let package = Package(
     ],
     dependencies: [
         .package(url: "https://github.com/rule-codes/ietf-rfc", branch: "main"),
+        .package(url: "https://github.com/rule-codes/ietf-rfc-9923", branch: "main"),
         .package(
             url: "https://github.com/rule-codes/parser",
             branch: "main"
@@ -76,6 +77,7 @@ let package = Package(
             name: "IETF RFC 8259 Foundation Integration",
             dependencies: [
                 .target(name: "IETF RFC 8259"),
+                .product(name: "IETF RFC 9923", package: "ietf-rfc-9923"),
                 .product(name: "Byte", package: "byte"),
                 .product(name: "Lexer", package: "lexer"),
             ]
