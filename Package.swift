@@ -96,6 +96,8 @@ let package = Package(
             dependencies: [
                 .target(name: "IETF RFC 8259"),
                 .target(name: "IETF RFC 8259 Foundation Integration"),
+                .product(name: "Byte", package: "byte"),
+                .product(name: "Lexer", package: "lexer"),
             ]
         ),
         .testTarget(
