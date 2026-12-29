@@ -88,7 +88,7 @@ Past `UInt64`, an integer keeps its exact digits and its value is the nearest `D
 - A string with an unpaired surrogate, such as `"\uDEAD"`, is refused.
 - A byte order mark at the start of the text is refused (section 8.1 allows ignoring it or refusing it).
 
-`Pull.Tokens.skip` of an array or object only balances brackets and strings. It does not check the grammar inside, so `[1 2,,]` passes.
+`Pull.Tokens.skip` passes over one value without building it, and refuses what `Decode.parse` refuses in that value, under the same limits. It does not recurse.
 
 These are left out:
 

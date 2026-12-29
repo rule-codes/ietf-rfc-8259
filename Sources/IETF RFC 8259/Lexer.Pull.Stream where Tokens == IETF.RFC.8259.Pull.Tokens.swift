@@ -202,6 +202,13 @@ package func _lexUnicodeEscape(
     scanner: inout Lexer.Scanner,
     into scratch: inout [UInt8]
 ) throws(IETF.RFC.`8259`.Error) {
+    UTF8.encode(try _lexScalar(scanner: &scanner)) { scratch.append($0) }
+}
+
+@inlinable
+package func _lexScalar(
+    scanner: inout Lexer.Scanner
+) throws(IETF.RFC.`8259`.Error) -> Unicode.Scalar {
     var codePoint = try _lexCodeUnit(scanner: &scanner)
 
     if codePoint >= 0xD800 && codePoint <= 0xDBFF {
@@ -236,7 +243,7 @@ package func _lexUnicodeEscape(
             reason: .invalidUnicodeEscape
         )
     }
-    UTF8.encode(scalar) { scratch.append($0) }
+    return scalar
 }
 
 @inlinable

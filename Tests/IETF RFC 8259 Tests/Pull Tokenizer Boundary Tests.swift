@@ -148,17 +148,6 @@ private func lexedNumber(_ span: borrowing Swift::Span<Byte>) -> Result<IETF.RFC
     }
 }
 
-private func skippedBody(_ span: borrowing Swift::Span<Byte>) -> Bool {
-    var scanner = Lexer.Scanner(span)
-    var depth = 1
-    do throws(IETF.RFC.`8259`.Error) {
-        try IETF.RFC.`8259`.Pull.Tokens.skipContainerBodyBalanced(scanner: &scanner, depth: &depth, limit: 64)
-    } catch {
-        return false
-    }
-    return scanner.isAtEnd
-}
-
 private func skipping(_ text: String, depth: Cardinal, limit: Cardinal) -> String {
     let bytes = Array(text.utf8).map(Byte.init(bitPattern:))
     return skipping(bytes.span, depth: depth, limit: limit)
@@ -181,22 +170,21 @@ extension IETF.RFC.`8259`.Pull.Tokens.Test {
 
 extension IETF.RFC.`8259`.Pull.Tokens.Test.Skipping {
     @Test(arguments: [
-        ("", "to 0, depth 0"), (" \n1,", "to 3, depth 0"), ("[ 1 , [ 2 ] ],", "to 13, depth 0"), ("null,", "to 4, depth 0"), ("true,", "to 4, depth 0"), ("false,", "to 5, depth 0"),
-        ("[1,\"]\"],", "to 7, depth 0"), ("{\"}\":1},", "to 7, depth 0"), ("[[\"]\"]],", "to 7, depth 0"),
+        (" \n1,", "to 3, depth 0"), ("[ 1 , [ 2 ] ],", "to 13, depth 0"), ("null,", "to 4, depth 0"), ("true,", "to 4, depth 0"), ("false,", "to 5, depth 0"),
+        ("[1,\"]\"],", "to 7, depth 0"), ("[ ],", "to 3, depth 0"), ("{ \"a\" : [ { } , -1.5e2 ] },", "to 26, depth 0"), ("{\"}\":1},", "to 7, depth 0"), ("[[\"]\"]],", "to 7, depth 0"),
         ("[[[]]],", "to 6, depth 0"), ("[{\"a\":{}}],", "to 10, depth 0"),
     ])
     func `a value is passed over up to its end`(_ text: String, _ outcome: String) {
         #expect(skipping(text, depth: 0, limit: 8) == outcome)
     }
 
-    @Test(arguments: [
-        ("]}", "to 1, depth 0"), ("}]", "to 1, depth 0"),
-    ])
-    func `a bracket that closes ends the container it stands in`(_ text: String, _ outcome: String) {
-        #expect(skipping(text, depth: 1, limit: 8) == outcome)
+    @Test(arguments: ["]}", "}]"])
+    func `a bracket that closes is no value`(_ text: String) {
+        #expect(skipping(text, depth: 1, limit: 8).hasSuffix("at line 1, column 1 (byte 0), expected JSON value"))
     }
 
     @Test(arguments: [
+        ("", "Unexpected end of input at line 1, column 1 (byte 0), expected JSON value"),
         ("é", "Unexpected 0xc3 at line 1, column 1 (byte 0), expected JSON value"), (",", "Unexpected 0x2c at line 1, column 1 (byte 0), expected JSON value"),
         ("nul", "Unexpected end of input at line 1, column 4 (byte 3), expected JSON value"),
         ("[", "Unexpected end of input at line 1, column 2 (byte 1), expected ']'"), ("{", "Unexpected end of input at line 1, column 2 (byte 1), expected '}'"),
@@ -218,6 +206,43 @@ extension IETF.RFC.`8259`.Pull.Tokens.Test.Skipping {
         #expect(skipping(text, depth: 0, limit: limit) == outcome)
     }
 
+    @Test(arguments: [
+        #"{"a":1,"x":]}"#, #"{"a":1,"x":[1 2,,}]}"#, "[01]", #"{"x":[01]}"#, "[1 2]", "[1,]", "[,1]", "[1}", #"{"a":1]"#, #"{"a":1,}"#, "{,}", "{1:2}",
+        #"{"a" 1}"#, #"{"a":}"#, "[tru]", "[1.]", "[+1]", #"["\x"]"#, "[\"\u{01}\"]", #"["\uDEAD"]"#, #"["\uD800"]"#, #"["\uD800\u0041"]"#,
+        #"{"\uDC00":1}"#, "1e400", "[-1e400]", "[2e308]", "\u{FEFF}{}", "[[{[{]}]}]]",
+    ])
+    func `a text the full reader refuses is refused by skipping too`(_ text: String) {
+        #expect(throws: IETF.RFC.`8259`.Error.self) { try IETF.RFC.`8259`.Decode.parse([Byte](utf8: text)) }
+        guard case .failure = skipped(octets: Array(text.utf8)) else {
+            Issue.record("skipped \(text)")
+            return
+        }
+    }
+
+    @Test(arguments: [
+        #"{"a":1,"x":[]}"#, #"["\uD83D\uDE00",-0.0e+1]"#, "1e308", "[1.7976931348623157e308]", "0.0000001e310", "1e-400",
+        "10000000000000000000000000",
+    ])
+    func `a text the full reader takes is passed over`(_ text: String) {
+        #expect(throws: Never.self) {
+            _ = try IETF.RFC.`8259`.Decode.parse([Byte](utf8: text))
+            try skipped(octets: Array(text.utf8)).get()
+        }
+    }
+
+    @Test(arguments: [(#"[{"":[{}]}]"#, 3, false), (#"[{"":[{}]}]"#, 4, true), (#"{"a":[{"b":[0]}]}"#, 3, false), (#"{"a":[{"b":[0]}]}"#, 4, true)] as [(String, Cardinal, Bool)])
+    func `mixed nesting counts its full depth`(_ text: String, _ limit: Cardinal, _ isPassed: Bool) {
+        #expect(skipping(text, depth: 0, limit: limit).hasPrefix("to ") == isPassed)
+    }
+
+    @Test(arguments: [511, 512, 513, 1_000])
+    func `nesting past the levels held inline keeps each container's kind`(_ levels: Int) {
+        let opening = (0..<levels).map { $0.isMultiple(of: 3) ? #"{"a":"# : "[" }.joined()
+        let closing = (0..<levels).reversed().map { $0.isMultiple(of: 3) ? "}" : "]" }.joined()
+        let text = opening + "0" + closing
+        #expect(skipping(text, depth: 0, limit: 1_000) == "to \(text.utf8.count), depth 0")
+    }
+
     @Test(arguments: [("[", 0), ("{", 0), ("[[", 1), ("{{", 1)] as [(String, Cardinal)])
     func `a token that opens past the limit is refused`(_ text: String, _ limit: Cardinal) {
         guard case .failure(.depthExceeded(_, let refused)) = tokens(text, limit: limit) else {
@@ -225,32 +250,6 @@ extension IETF.RFC.`8259`.Pull.Tokens.Test.Skipping {
             return
         }
         #expect(Cardinal(UInt(clamping: refused)) == limit)
-    }
-}
-
-private func skippingBody(_ text: String, limit: Int) -> String {
-    let bytes = Array(text.utf8).map(Byte.init(bitPattern:))
-    return skippingBody(bytes.span, limit: limit)
-}
-
-private func skippingBody(_ span: borrowing Swift::Span<Byte>, limit: Int) -> String {
-    var scanner = Lexer.Scanner(span)
-    var depth = 1
-    do throws(IETF.RFC.`8259`.Error) {
-        try IETF.RFC.`8259`.Pull.Tokens.skipContainerBodyBalanced(scanner: &scanner, depth: &depth, limit: limit)
-        return "to \(scanner.position), depth \(depth)"
-    } catch {
-        return error.description
-    }
-}
-
-extension IETF.RFC.`8259`.Pull.Tokens.Test.Skipping {
-    @Test(arguments: [
-        ("\"]\",{\"a\":[1]}],", "to 14, depth 0"), ("1", "Unexpected end of input at line 1, column 2 (byte 1), expected JSON value"),
-        ("[[]]", "Nesting depth exceeded 2 at line 1, column 3 (byte 2)"),
-    ])
-    func `the rest of a container is passed over`(_ text: String, _ outcome: String) {
-        #expect(skippingBody(text, limit: text == "[[]]" ? 2 : 3) == outcome)
     }
 }
 
@@ -342,28 +341,12 @@ extension IETF.RFC.`8259`.Pull.Tokens.Test.`Non-ASCII Octet` {
     }
 
     @Test(arguments: [UInt8(0x80), 0xFF])
-    func `a skipped container steps over the octet`(_ octet: UInt8) {
-        for octets: [UInt8] in [[0x5B, octet, 0x5D], [0x5B, 0x5B, octet, 0x5D, 0x5D], [0x7B, 0x5B, octet, 0x5D, 0x7D]] {
-            if case .failure(let error) = skipped(octets: octets) {
-                Issue.record("\(octets) rejected: \(error)")
-            }
-        }
-    }
-
-    @Test(arguments: [UInt8(0x80), 0xFF])
-    func `a skipped container that ends after the octet is unterminated`(_ octet: UInt8) {
-        for octets: [UInt8] in [[0x5B, octet], [0x5B, 0x5B, octet, 0x5D]] {
-            guard case .failure(.unexpectedEndOfInput) = skipped(octets: octets) else {
+    func `the octet outside a string in a skipped container is an unexpected token`(_ octet: UInt8) {
+        for octets: [UInt8] in [[0x5B, octet, 0x5D], [0x5B, 0x5B, octet, 0x5D, 0x5D], [0x7B, octet, 0x7D], [0x5B, 0x31, octet, 0x5D]] {
+            guard case .failure(.unexpectedToken(_, .unknown(Byte(bitPattern: octet)), _)) = skipped(octets: octets) else {
                 Issue.record("\(octets) accepted or failed otherwise")
                 continue
             }
         }
-    }
-
-    @Test(arguments: [UInt8(0x80), 0xFF])
-    func `a skipped container body steps over the octet`(_ octet: UInt8) {
-        let bytes = [octet, 0x5D].map(Byte.init(bitPattern:))
-        let stepped = skippedBody(bytes.span)
-        #expect(stepped)
     }
 }

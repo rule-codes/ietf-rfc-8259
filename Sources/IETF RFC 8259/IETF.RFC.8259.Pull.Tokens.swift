@@ -46,9 +46,7 @@ extension IETF.RFC.`8259`.Pull.Tokens {
         depth: inout Cardinal,
         limit: Cardinal
     ) throws(Error) {
-        var level = Int(clamping: depth)
-        defer { depth = Cardinal(UInt(clamping: level)) }
-        try skip(value: &scanner, level: &level, limit: Int(clamping: limit))
+        try skip(value: &scanner, level: Int(clamping: depth), limit: Int(clamping: limit))
     }
 
     @usableFromInline
@@ -147,29 +145,51 @@ extension IETF.RFC.`8259`.Pull.Tokens {
     @usableFromInline
     internal static func skip(
         value scanner: inout Lexer::Lexer.Scanner,
-        level depth: inout Int,
+        level depth: Int,
         limit: Int
     ) throws(Error) {
         skip(whitespace: &scanner)
 
-        guard let byte: Byte = scanner.peek() else { return }
-        guard byte.underlying < 0x80 else {
-            throw .unexpectedToken(
+        let code = try opening(scanner: scanner)
+        switch code {
+        case .leftBrace,
+            .leftBracket:
+            try skipContainer(scanner: &scanner, depth: depth, limit: limit)
 
-                at: position(at: scanner.position, scanner: scanner),
-                found: .unknown(byte),
-                expected: .value
-            )
+        default:
+            try skipScalar(code, scanner: &scanner)
         }
-        let code = ASCII.Code(unchecked: byte)
+    }
+}
 
+extension IETF.RFC.`8259`.Pull.Tokens {
+    private static func opening(
+        scanner: borrowing Lexer::Lexer.Scanner
+    ) throws(Error) -> ASCII.Code {
+        guard let byte: Byte = scanner.peek() else {
+            throw .unexpectedEndOfInput(at: position(at: scanner.position, scanner: scanner), expected: .value)
+        }
+        guard byte.underlying < 0x80 else {
+            throw .unexpectedToken(at: position(at: scanner.position, scanner: scanner), found: .unknown(byte), expected: .value)
+        }
+        return ASCII.Code(unchecked: byte)
+    }
+
+    private static func skipScalar(
+        _ code: ASCII.Code,
+        scanner: inout Lexer::Lexer.Scanner
+    ) throws(Error) {
         switch code {
         case .quotationMark:
             try skipString(scanner: &scanner)
 
         case .hyphen,
             .`0`...ASCII.Code.`9`:
+            let start = scanner.position
             try skipNumber(scanner: &scanner)
+            guard isFinite(scanner.extract(from: start)) else {
+                throw .invalidNumber(at: position(at: start, scanner: scanner), reason: .overflow)
+            }
 
         case .n:
             try expectLiteral(scanner: &scanner, [.n, .u, .l, .l])
@@ -180,22 +200,127 @@ extension IETF.RFC.`8259`.Pull.Tokens {
         case .f:
             try expectLiteral(scanner: &scanner, [.f, .a, .l, .s, .e])
 
-        case .leftBrace,
-            .leftBracket:
-            try skipContainerBalanced(opener: code, scanner: &scanner, depth: &depth, limit: limit)
-
-        case .rightBrace,
-            .rightBracket:
-            try skipContainerBodyBalanced(scanner: &scanner, depth: &depth, limit: limit)
-
         default:
-            throw .unexpectedToken(
-
-                at: position(at: scanner.position, scanner: scanner),
-                found: .unknown(byte),
-                expected: .value
-            )
+            throw .unexpectedToken(at: position(at: scanner.position, scanner: scanner), found: .unknown(code.byte), expected: .value)
         }
+    }
+
+    private static func skipContainer(
+        scanner: inout Lexer::Lexer.Scanner,
+        depth: Int,
+        limit: Int
+    ) throws(Error) {
+        var open = Nesting()
+        var level = depth
+
+        repeat {
+            skip(whitespace: &scanner)
+            let code = try opening(scanner: scanner)
+            if code == .leftBrace || code == .leftBracket {
+                scanner.advance()
+                level &+= 1
+                if level > limit {
+                    throw .depthExceeded(at: position(at: scanner.position, scanner: scanner), limit: limit)
+                }
+                let isObject = code == .leftBrace
+                guard try take(isObject ? .rightBrace : .rightBracket, scanner: &scanner, else: isObject ? .objectEnd : .arrayEnd) else {
+                    open.push(isObject: isObject)
+                    if isObject { try skipName(scanner: &scanner) }
+                    continue
+                }
+                level &-= 1
+            } else {
+                try skipScalar(code, scanner: &scanner)
+            }
+
+            while let isObject = open.popLast() {
+                let end: Error.Expected = isObject ? .objectEnd : .arrayEnd
+                if try take(isObject ? .rightBrace : .rightBracket, scanner: &scanner, else: end) {
+                    level &-= 1
+                    continue
+                }
+                guard try take(.comma, scanner: &scanner, else: end) else {
+                    throw unexpected(scanner: scanner, expected: .commaOrEnd)
+                }
+                open.push(isObject: isObject)
+                if isObject { try skipName(scanner: &scanner) }
+                break
+            }
+        } while !open.isEmpty
+    }
+
+    private static func skipName(
+        scanner: inout Lexer::Lexer.Scanner
+    ) throws(Error) {
+        skip(whitespace: &scanner)
+        guard let byte: Byte = scanner.peek() else {
+            throw .unexpectedEndOfInput(at: position(at: scanner.position, scanner: scanner), expected: .objectKey)
+        }
+        guard byte == ASCII.Code.quotationMark.byte else {
+            throw unexpected(scanner: scanner, expected: .objectKey)
+        }
+        try skipString(scanner: &scanner)
+        guard try take(.colon, scanner: &scanner, else: .colon) else {
+            throw unexpected(scanner: scanner, expected: .colon)
+        }
+    }
+
+    private static func take(
+        _ code: ASCII.Code,
+        scanner: inout Lexer::Lexer.Scanner,
+        else expected: Error.Expected
+    ) throws(Error) -> Bool {
+        skip(whitespace: &scanner)
+        guard let byte: Byte = scanner.peek() else {
+            throw .unexpectedEndOfInput(at: position(at: scanner.position, scanner: scanner), expected: expected)
+        }
+        guard byte == code.byte else { return false }
+        scanner.advance()
+        return true
+    }
+
+    private static func unexpected(
+        scanner: borrowing Lexer::Lexer.Scanner,
+        expected: Error.Expected
+    ) -> IETF.RFC.`8259`.Error {
+        guard let byte: Byte = scanner.peek() else {
+            return .unexpectedEndOfInput(at: position(at: scanner.position, scanner: scanner), expected: expected)
+        }
+        return .unexpectedToken(at: position(at: scanner.position, scanner: scanner), found: .unknown(byte), expected: expected)
+    }
+
+    private static func isFinite(_ text: borrowing Swift.Span<Byte>) -> Bool {
+        var digits = 0
+        var exponent = 0
+        var sign = 1
+        var isInteger = true
+        var isExponent = false
+        for index in text.indices {
+            let byte = text[index].underlying
+            switch byte {
+            case 0x30...0x39:
+                if isExponent {
+                    if exponent < 100_000 { exponent = exponent * 10 + Int(byte - 0x30) }
+                } else if isInteger {
+                    digits += 1
+                }
+
+            case 0x2D:
+                if isExponent { sign = -1 }
+
+            case 0x2E:
+                isInteger = false
+
+            case 0x45, 0x65:
+                isInteger = false
+                isExponent = true
+
+            default:
+                break
+            }
+        }
+        guard digits + sign * exponent > 308 else { return true }
+        return Double(_lexText(text))?.isFinite == true
     }
 }
 
@@ -294,16 +419,7 @@ extension IETF.RFC.`8259`.Pull.Tokens {
                     )
                 }
                 if esc == .u {
-                    for _ in 0..<4 {
-                        guard let b = scanner.upcoming(), b.isHexDigit else {
-
-                            throw .invalidString(
-                                at: position(at: scanner.position, scanner: scanner),
-                                reason: .invalidUnicodeEscape
-                            )
-                        }
-                        scanner.advance()
-                    }
+                    _ = try _lexScalar(scanner: &scanner)
                 }
 
             case .nul...ASCII.Code.us:
@@ -382,136 +498,6 @@ extension IETF.RFC.`8259`.Pull.Tokens {
                 )
             }
             while let code = scanner.upcoming(), code.isDigit {
-                scanner.advance()
-            }
-        }
-    }
-}
-
-extension IETF.RFC.`8259`.Pull.Tokens {
-    @inlinable
-    package static func skipContainerBalanced(
-        opener: ASCII.Code,
-        scanner: inout Lexer::Lexer.Scanner,
-        depth: inout Int,
-        limit: Int
-    ) throws(Error) {
-        let closer: ASCII.Code = opener == .leftBrace ? .rightBrace : .rightBracket
-        scanner.advance()
-
-        var balance = 1
-        let startDepth = depth
-        depth &+= 1
-        if depth > limit {
-
-            throw .depthExceeded(at: position(at: scanner.position, scanner: scanner), limit: limit)
-        }
-        defer { depth = startDepth }
-
-        while balance > 0 {
-            guard !scanner.isAtEnd else {
-                throw .unexpectedEndOfInput(
-
-                    at: position(at: scanner.position, scanner: scanner),
-                    expected: closer == .rightBrace ? .objectEnd : .arrayEnd
-                )
-            }
-
-            switch scanner.upcoming() {
-            case .quotationMark?:
-                try skipString(scanner: &scanner)
-
-            case let inner? where inner == .leftBrace || inner == .leftBracket:
-                let innerCloser: ASCII.Code = inner == .leftBrace ? .rightBrace : .rightBracket
-                scanner.advance()
-                depth &+= 1
-                if depth > limit {
-
-                    throw .depthExceeded(
-                        at: position(at: scanner.position, scanner: scanner),
-                        limit: limit
-                    )
-                }
-                var innerBalance = 1
-                while innerBalance > 0 {
-                    guard !scanner.isAtEnd else {
-                        throw .unexpectedEndOfInput(
-
-                            at: position(at: scanner.position, scanner: scanner),
-                            expected: innerCloser == .rightBrace ? .objectEnd : .arrayEnd
-                        )
-                    }
-                    let ib = scanner.upcoming()
-                    if ib == .quotationMark {
-                        try skipString(scanner: &scanner)
-                    } else if ib == inner {
-                        scanner.advance()
-                        depth &+= 1
-                        if depth > limit {
-
-                            throw .depthExceeded(
-                                at: position(at: scanner.position, scanner: scanner),
-                                limit: limit
-                            )
-                        }
-                        innerBalance &+= 1
-                    } else if ib == innerCloser {
-                        scanner.advance()
-                        depth &-= 1
-                        innerBalance &-= 1
-                    } else {
-                        scanner.advance()
-                    }
-                }
-
-            case closer?:
-                scanner.advance()
-                balance &-= 1
-
-            default:
-                scanner.advance()
-            }
-        }
-    }
-
-    @inlinable
-    package static func skipContainerBodyBalanced(
-        scanner: inout Lexer::Lexer.Scanner,
-        depth: inout Int,
-        limit: Int
-    ) throws(Error) {
-
-        let startDepth = depth
-        defer { depth = startDepth &- 1 }
-
-        while depth >= startDepth {
-            guard !scanner.isAtEnd else {
-                throw .unexpectedEndOfInput(
-
-                    at: position(at: scanner.position, scanner: scanner),
-                    expected: .value
-                )
-            }
-            switch scanner.upcoming() {
-            case .quotationMark?:
-                try skipString(scanner: &scanner)
-
-            case .leftBrace?, .leftBracket?:
-                scanner.advance()
-                depth &+= 1
-                if depth > limit {
-
-                    throw .depthExceeded(
-                        at: position(at: scanner.position, scanner: scanner),
-                        limit: limit
-                    )
-                }
-
-            case .rightBrace?, .rightBracket?:
-                scanner.advance()
-                depth &-= 1
-
-            default:
                 scanner.advance()
             }
         }
