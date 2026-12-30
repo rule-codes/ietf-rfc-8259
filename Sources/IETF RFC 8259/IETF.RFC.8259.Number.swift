@@ -63,7 +63,7 @@ extension IETF.RFC.`8259`.Number {
             self.init(unchecked: .integer(value), original: original)
         } else if !isNegative, let value = UInt64(text) {
             self.init(unchecked: .unsigned(value), original: original)
-        } else if let value = Double(text), value.isFinite {
+        } else if let value = Double(json: text), value.isFinite {
             self.init(unchecked: .float(value), original: original)
         } else {
             return nil

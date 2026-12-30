@@ -320,7 +320,7 @@ extension IETF.RFC.`8259`.Pull.Tokens {
             }
         }
         guard digits + sign * exponent > 308 else { return true }
-        return Double(_lexText(text))?.isFinite == true
+        do throws(ASCII.Decimal.Float.Error) { return try ASCII.Decimal.Float.parse(text, as: Swift.Double.self).isFinite } catch { return false }
     }
 }
 

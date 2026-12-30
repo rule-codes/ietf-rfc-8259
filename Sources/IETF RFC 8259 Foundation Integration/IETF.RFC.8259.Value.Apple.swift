@@ -594,7 +594,7 @@ extension IETF.RFC.`8259`.Value.Apple {
         if digits > 17 {
             return IETF.RFC.`8259`.Value.foundation(decimal: text)
         }
-        guard let value = Double(text), value != .infinity else { return nil }
+        guard let value = Double(json: text), value != .infinity else { return nil }
         return IETF.RFC.`8259`.Number.Parsed.float(value).foundation
     }
 }

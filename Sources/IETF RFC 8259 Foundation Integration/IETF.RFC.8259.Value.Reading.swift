@@ -367,7 +367,7 @@
                 return decimal
             }
 
-            if let value = Double(text), value.isFinite {
+            if let value = Double(json: text), value.isFinite {
                 return IETF.RFC.`8259`.Number.Parsed.float(value).foundation
             }
             return nil

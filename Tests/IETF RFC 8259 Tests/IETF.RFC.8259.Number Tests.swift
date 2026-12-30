@@ -86,3 +86,16 @@ extension `IETF.RFC.8259.Number Tests`.Test {
         #expect(IETF.RFC.`8259`.Number(try #require(IETF.RFC.`8259`.Number.Original(utf8: "1e400"))) == nil)
     }
 }
+
+extension `IETF.RFC.8259.Number Tests`.Test {
+
+    @Test
+    func `a long number the standard library stops on is read`() throws {
+        let text = "94999388888888888888888888888888388056994880.84880349992399"
+        let bits: UInt64 = 0x4911_0A28_731F_D6F4
+        let original = try #require(IETF.RFC.`8259`.Number.Original(utf8: text))
+        let number = try #require(IETF.RFC.`8259`.Number(original))
+        #expect(number.double.bitPattern == bits)
+        #expect(try IETF.RFC.`8259`.Decode.parse([Byte](utf8: text)) == .number(number))
+    }
+}

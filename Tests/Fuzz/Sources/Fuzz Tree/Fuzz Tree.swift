@@ -1,4 +1,5 @@
 import Byte
+import Foundation
 import IETF_RFC_8259
 
 @c(LLVMFuzzerTestOneInput)
@@ -53,7 +54,8 @@ private func check(_ value: IETF.RFC.`8259`.Value) {
 
     case .number(let number):
         let text = number.original.string
-        precondition(number.double.bitPattern == Double(text)?.bitPattern, "a number has another value as a Double")
+        let value = unsafe strtod(text, nil)
+        precondition(number.double.bitPattern == value.bitPattern, "a number has another value as a Double")
         if let exact = Int64(text) { precondition(number.int64 == exact, "a number has another value as an Int64") }
         if let exact = UInt64(text) { precondition(number.uint64 == exact, "a number has another value as a UInt64") }
         if number.int64 != nil || number.uint64 != nil { precondition(number.isInteger, "a whole number is not whole") }
