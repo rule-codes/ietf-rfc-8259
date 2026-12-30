@@ -1,29 +1,18 @@
+import Product_Macro
+
 extension IETF.RFC.`8259`.Encode {
 
+    @Memberwise
     @frozen public struct Options: Hashable {
 
-        public var prettyPrint: Bool
+        public var prettyPrint: Bool = false
 
-        public var sortKeys: Bool
+        public var sortKeys: Bool = false
 
-        public var escapeSlashes: Bool
+        public var escapeSlashes: Bool = false
 
-        public var escapeNonASCII: Bool
+        public var escapeNonASCII: Bool = false
 
-        public var indent: Indent
-
-        public init(
-            prettyPrint: Bool = false,
-            sortKeys: Bool = false,
-            escapeSlashes: Bool = false,
-            escapeNonASCII: Bool = false,
-            indent: Indent = Indent()
-        ) {
-            self.prettyPrint = prettyPrint
-            self.sortKeys = sortKeys
-            self.escapeSlashes = escapeSlashes
-            self.escapeNonASCII = escapeNonASCII
-            self.indent = indent
-        }
+        public var indent: Indent = Indent()
     }
 }

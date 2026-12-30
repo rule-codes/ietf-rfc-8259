@@ -56,6 +56,7 @@ let package = Package(
         .package(url: "https://github.com/rule-codes/byte", branch: "main"),
         .package(url: "https://github.com/rule-codes/bit", branch: "main", traits: ["Vector"]),
         .package(url: "https://github.com/rule-codes/yaml", branch: "main"),
+        .package(url: "https://github.com/rule-codes/product", branch: "main", traits: ["Macro"]),
     ],
     targets: [
         .target(
@@ -73,6 +74,7 @@ let package = Package(
                 .product(name: "Cardinal", package: "cardinal"),
                 .product(name: "Byte", package: "byte"),
                 .product(name: "Bit Vector", package: "bit"),
+                .product(name: "Product Macro", package: "product"),
             ]
         ),
         .target(
