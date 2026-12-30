@@ -19,6 +19,6 @@ extension IETF.RFC.`8259`.Value {
         #else
             try writing.write(object)
         #endif
-        return unsafe writing.octets.withUnsafeBytes { unsafe Data($0) }
+        return writing.octets.withUnsafeBytes { unsafe Data($0) }
     }
 }
