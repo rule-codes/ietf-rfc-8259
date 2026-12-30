@@ -45,7 +45,8 @@ let package = Package(
         ),
         .package(
             url: "https://github.com/rule-codes/ascii",
-            branch: "main"
+            branch: "main",
+            traits: ["Parser"]
         ),
         .package(
             url: "https://github.com/rule-codes/text",

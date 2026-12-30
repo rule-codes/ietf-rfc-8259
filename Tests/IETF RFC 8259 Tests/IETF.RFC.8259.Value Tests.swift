@@ -46,6 +46,29 @@ extension `IETF.RFC.8259.Value Tests`.Test {
         #expect(value.description == #"{"a": [null, true, false, 1.5, "b"], "c": {}}"#)
     }
 
+    static func nested(_ levels: Int, around core: IETF.RFC.`8259`.Value) -> IETF.RFC.`8259`.Value {
+        (0..<levels).reduce(core) { inner, level in level.isMultiple(of: 2) ? [inner, 1] : ["a": inner, "b": []] }
+    }
+
+    @Test
+    func `values that differ only at the bottom, in a name or in a length differ`() {
+        let value = Self.nested(1000, around: ["x": 1])
+        #expect(value == Self.nested(1000, around: ["x": 1]))
+        #expect(value.hashValue == Self.nested(1000, around: ["x": 1]).hashValue)
+        let others: [IETF.RFC.`8259`.Value] = [["x": 2], ["y": 1], ["x": 1, "z": 1], [1], [:], []]
+        #expect(others.allSatisfy { Self.nested(1000, around: $0) != value })
+        #expect(([[1], [2]] as IETF.RFC.`8259`.Value) != [[2], [1]])
+        #expect(([[1, 2], []] as IETF.RFC.`8259`.Value) != [[1], [2]])
+    }
+
+    @Test
+    func `a list and an object are described as the value that holds them`() {
+        let value = Self.nested(2, around: nil)
+        #expect(value.description == #"{"a": [null, 1], "b": []}"#)
+        #expect(value.object?.description == value.description)
+        #expect(value["a"]?.array?.description == "[null, 1]")
+    }
+
     @Test
     func `an absent optional is null`() {
         #expect(IETF.RFC.`8259`.Value.from("x", transform: { .string($0) }) == "x")

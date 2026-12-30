@@ -265,65 +265,71 @@ package func _lexCodeUnit(
 }
 
 @inlinable
+package func _isDigit(_ byte: Byte) -> Bool {
+    byte.underlying &- 0x30 < 10
+}
+
+@inlinable
+package func _lexDigits(scanner: inout Lexer.Scanner) -> Bool {
+    let start = scanner.position
+    while let byte = scanner.peek(), _isDigit(byte) {
+        scanner.advance()
+    }
+    return scanner.position != start
+}
+
+@inlinable
 package func _lexNumber(
     scanner: inout Lexer.Scanner
 ) throws(IETF.RFC.`8259`.Error) -> IETF.RFC.`8259`.Number {
     let startCursor = scanner.position
 
-    if let b = scanner.upcoming(), b == .hyphen {
+    if scanner.peek() == ASCII.Code.hyphen.byte {
         scanner.advance()
     }
 
-    guard let firstDigit = scanner.upcoming(), firstDigit.isDigit else {
+    guard let first = scanner.peek(), _isDigit(first) else {
         throw .invalidNumber(
             at: _position(at: startCursor, scanner: scanner),
             reason: .missingDigits(context: "integer part")
         )
     }
-    if firstDigit == .`0` {
+    if first == ASCII.Code.`0`.byte {
         scanner.advance()
-        if let next = scanner.upcoming(), next.isDigit {
+        if let next = scanner.peek(), _isDigit(next) {
             throw .invalidNumber(
                 at: _position(at: startCursor, scanner: scanner),
                 reason: .leadingZeros
             )
         }
     } else {
-        while let code = scanner.upcoming(), code.isDigit {
-            scanner.advance()
-        }
+        _ = _lexDigits(scanner: &scanner)
     }
 
     var isFloat = false
 
-    if let b = scanner.upcoming(), b == .period {
+    if scanner.peek() == ASCII.Code.period.byte {
         isFloat = true
         scanner.advance()
-        guard let firstFracDigit = scanner.upcoming(), firstFracDigit.isDigit else {
+        guard _lexDigits(scanner: &scanner) else {
             throw .invalidNumber(
                 at: _position(at: startCursor, scanner: scanner),
                 reason: .missingDigits(context: "fraction")
             )
         }
-        while let code = scanner.upcoming(), code.isDigit {
-            scanner.advance()
-        }
     }
 
-    if let e = scanner.upcoming(), e == .e || e == .E {
+    if let mark = scanner.peek(), mark == ASCII.Code.e.byte || mark == ASCII.Code.E.byte {
         isFloat = true
         scanner.advance()
-        if let sign = scanner.upcoming(), sign == .plusSign || sign == .hyphen {
+        if let sign = scanner.peek(), sign == ASCII.Code.plusSign.byte || sign == ASCII.Code.hyphen.byte {
             scanner.advance()
         }
-        guard let firstExpDigit = scanner.upcoming(), firstExpDigit.isDigit else {
+        guard _lexDigits(scanner: &scanner) else {
             throw .invalidNumber(
                 at: _position(at: startCursor, scanner: scanner),
                 reason: .missingDigits(context: "exponent")
             )
-        }
-        while let code = scanner.upcoming(), code.isDigit {
-            scanner.advance()
         }
     }
 
@@ -334,7 +340,8 @@ package func _lexNumber(
         if let value = _lexInteger(text) { return IETF.RFC.`8259`.Number(unchecked: .integer(value), original: original) }
         if let value = _lexUnsigned(text) { return IETF.RFC.`8259`.Number(unchecked: .unsigned(value), original: original) }
     }
-    guard let value = Double(_lexText(text)), value.isFinite else {
+    let parsed = Result<Double, ASCII.Decimal.Float.Error> { () throws(ASCII.Decimal.Float.Error) in try ASCII.Decimal.Float.parse(text) }
+    guard case .success(let value) = parsed, value.isFinite else {
         throw .invalidNumber(
             at: _position(at: startCursor, scanner: scanner),
             reason: .overflow

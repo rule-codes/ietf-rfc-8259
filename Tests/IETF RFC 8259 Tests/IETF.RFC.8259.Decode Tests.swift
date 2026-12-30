@@ -85,6 +85,18 @@ extension `IETF.RFC.8259.Decode Tests`.Test.`Edge Case` {
         #expect(throws: IETF.RFC.`8259`.Error.self) { try IETF.RFC.`8259`.Decode.parse(past.span, limit: limit) }
     }
 
+    @Test
+    func `a limit past 1024 ends there`() throws {
+        let nested = { (levels: Int) in [Byte](utf8: String(repeating: "[", count: levels) + String(repeating: "]", count: levels)) }
+        _ = try IETF.RFC.`8259`.Decode.parse(nested(1024).span, limit: .max)
+        #expect {
+            try IETF.RFC.`8259`.Decode.parse(nested(1025).span, limit: .max)
+        } throws: { error in
+            guard case .depthExceeded(let position, limit: 1024) = error as? IETF.RFC.`8259`.Error else { return false }
+            return position.offset == 1025
+        }
+    }
+
     @Test(arguments: [
         ("[1:2]", IETF.RFC.`8259`.Token.Kind.colon, IETF.RFC.`8259`.Error.Expected.commaOrEnd),
         (#"{"a",1}"#, .comma, .colon),

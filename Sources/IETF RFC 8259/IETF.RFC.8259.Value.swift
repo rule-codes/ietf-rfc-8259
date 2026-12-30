@@ -21,18 +21,75 @@ extension IETF.RFC.`8259` {
 extension IETF.RFC.`8259`.Value {
 
     public static func == (lhs: Self, rhs: Self) -> Bool {
+        var pending: [(lhs: Self, rhs: Self)] = []
+        guard matches(lhs, rhs, pending: &pending) else { return false }
+        while let pair = pending.popLast() {
+            switch pair {
+            case (.array(let lhs), .array(let rhs)):
+                guard lhs.count == rhs.count else { return false }
+                for (lhs, rhs) in zip(lhs._storage, rhs._storage) {
+                    guard matches(lhs, rhs, pending: &pending) else { return false }
+                }
+
+            case (.object(let lhs), .object(let rhs)):
+                guard lhs.count == rhs.count else { return false }
+                for (lhs, rhs) in zip(lhs._storage, rhs._storage) {
+                    guard IETF.RFC.`8259`.equal(lhs.key, rhs.key), matches(lhs.value, rhs.value, pending: &pending) else { return false }
+                }
+
+            default:
+                return false
+            }
+        }
+        return true
+    }
+
+    private static func matches(_ lhs: Self, _ rhs: Self, pending: inout [(lhs: Self, rhs: Self)]) -> Bool {
         switch (lhs, rhs) {
-        case (.null, .null): true
-        case (.bool(let lhs), .bool(let rhs)): lhs == rhs
-        case (.number(let lhs), .number(let rhs)): lhs == rhs
-        case (.string(let lhs), .string(let rhs)): IETF.RFC.`8259`.equal(lhs, rhs)
-        case (.array(let lhs), .array(let rhs)): lhs == rhs
-        case (.object(let lhs), .object(let rhs)): lhs == rhs
-        case (.null, _), (.bool, _), (.number, _), (.string, _), (.array, _), (.object, _): false
+        case (.null, .null):
+            return true
+
+        case (.bool(let lhs), .bool(let rhs)):
+            return lhs == rhs
+
+        case (.number(let lhs), .number(let rhs)):
+            return lhs == rhs
+
+        case (.string(let lhs), .string(let rhs)):
+            return IETF.RFC.`8259`.equal(lhs, rhs)
+
+        case (.array, .array), (.object, .object):
+            pending.append((lhs, rhs))
+            return true
+
+        case (.null, _), (.bool, _), (.number, _), (.string, _), (.array, _), (.object, _):
+            return false
         }
     }
 
     public func hash(into hasher: inout Hasher) {
+        var pending: [Self] = []
+        combine(into: &hasher, pending: &pending)
+        while let container = pending.popLast() {
+            switch container {
+            case .array(let array):
+                for element in array._storage {
+                    element.combine(into: &hasher, pending: &pending)
+                }
+
+            case .object(let object):
+                for (key, value) in object._storage {
+                    hasher.combine(IETF.RFC.`8259`.Object.Name(key))
+                    value.combine(into: &hasher, pending: &pending)
+                }
+
+            case .null, .bool, .number, .string:
+                break
+            }
+        }
+    }
+
+    private func combine(into hasher: inout Hasher, pending: inout [Self]) {
         switch self {
         case .null:
             hasher.combine(0 as UInt8)
@@ -51,11 +108,13 @@ extension IETF.RFC.`8259`.Value {
 
         case .array(let value):
             hasher.combine(4 as UInt8)
-            hasher.combine(value)
+            hasher.combine(value.count)
+            pending.append(self)
 
         case .object(let value):
             hasher.combine(5 as UInt8)
-            hasher.combine(value)
+            hasher.combine(value.count)
+            pending.append(self)
         }
     }
 }
@@ -154,25 +213,42 @@ extension IETF.RFC.`8259`.Value: ExpressibleByDictionaryLiteral {
 
 extension IETF.RFC.`8259`.Value: CustomStringConvertible {
     public var description: String {
-        switch self {
-        case .null:
-            return "null"
+        var text = ""
+        var pending: [(before: String, value: Self?)] = [("", self)]
+        while let (before, value) = pending.popLast() {
+            text += before
+            switch value {
+            case nil:
+                break
 
-        case .bool(let b):
-            return b ? "true" : "false"
+            case .null:
+                text += "null"
 
-        case .number(let n):
-            return n.description
+            case .bool(let value):
+                text += value ? "true" : "false"
 
-        case .string(let s):
-            return IETF.RFC.`8259`.quoted(s)
+            case .number(let number):
+                text += number.description
 
-        case .array(let a):
-            return a.description
+            case .string(let string):
+                text += IETF.RFC.`8259`.quoted(string)
 
-        case .object(let o):
-            return o.description
+            case .array(let array):
+                text += "["
+                pending.append(("]", nil))
+                for (offset, element) in array._storage.enumerated().reversed() {
+                    pending.append((offset == 0 ? "" : ", ", element))
+                }
+
+            case .object(let object):
+                text += "{"
+                pending.append(("}", nil))
+                for (offset, member) in object._storage.enumerated().reversed() {
+                    pending.append(((offset == 0 ? "" : ", ") + IETF.RFC.`8259`.quoted(member.key) + ": ", member.value))
+                }
+            }
         }
+        return text
     }
 }
 

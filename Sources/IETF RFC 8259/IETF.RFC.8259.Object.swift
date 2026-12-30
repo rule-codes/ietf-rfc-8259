@@ -125,29 +125,16 @@ extension IETF.RFC.`8259`.Object: ExpressibleByDictionaryLiteral {
 
 extension IETF.RFC.`8259`.Object: CustomStringConvertible {
     public var description: String {
-        let pairs = _storage.map { "\(IETF.RFC.`8259`.quoted($0.key)): \($0.value)" }
-        return "{\(pairs.joined(separator: ", "))}"
+        IETF.RFC.`8259`.Value.object(self).description
     }
 }
 
 extension IETF.RFC.`8259`.Object {
     public func hash(into hasher: inout Hasher) {
-        hasher.combine(_storage.count)
-        for (key, value) in _storage {
-            hasher.combine(Name(key))
-            hasher.combine(value)
-        }
+        IETF.RFC.`8259`.Value.object(self).hash(into: &hasher)
     }
 
     public static func == (lhs: Self, rhs: Self) -> Bool {
-        guard lhs._storage.count == rhs._storage.count else { return false }
-        for i in lhs._storage.indices {
-            guard IETF.RFC.`8259`.equal(lhs._storage[i].key, rhs._storage[i].key),
-                lhs._storage[i].value == rhs._storage[i].value
-            else {
-                return false
-            }
-        }
-        return true
+        IETF.RFC.`8259`.Value.object(lhs) == .object(rhs)
     }
 }

@@ -43,7 +43,10 @@ extension `IETF.RFC.8259.Error Tests`.Test {
             ([0x22, 0xFF, 0x22], "Invalid UTF-8 byte 0xff at line 1, column 2 (byte 1)"),
             ([0x5B, 0x31], "Unexpected end of input at line 1, column 3 (byte 2), expected ']'"),
             ([0x31, 0x20, 0x32], "Unexpected content after JSON value at line 1, column 3 (byte 2)"),
-            ([0x5B, 0x0A, 0x2C], "Unexpected ',' at line 2, column 2 (byte 3), expected JSON value"),
+            ([0x5B, 0x0A, 0x2C], "Unexpected ',' at line 2, column 1 (byte 2), expected JSON value"),
+            ([0x5B, 0x31, 0x20, 0x32, 0x5D], "Unexpected number at line 1, column 4 (byte 3), expected ',' or end of container"),
+            ([0x5B, 0x31, 0x20, 0x78], "Unexpected 0x78 at line 1, column 4 (byte 3), expected ',' or end of container"),
+            ([0x31, 0x20, 0x78], "Unexpected content after JSON value at line 1, column 3 (byte 2)"),
             ([0x30, 0x31], "Invalid number at line 1, column 1 (byte 0): leading zeros not permitted"),
             ([0x22], "Invalid string at line 1, column 1 (byte 0): unterminated string"),
         ] as [([UInt8], String)]

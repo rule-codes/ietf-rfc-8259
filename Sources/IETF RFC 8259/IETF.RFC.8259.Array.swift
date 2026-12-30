@@ -53,6 +53,16 @@ extension IETF.RFC.`8259`.Array: ExpressibleByArrayLiteral {
 
 extension IETF.RFC.`8259`.Array: CustomStringConvertible {
     public var description: String {
-        "[\(_storage.map { $0.description }.joined(separator: ", "))]"
+        IETF.RFC.`8259`.Value.array(self).description
+    }
+}
+
+extension IETF.RFC.`8259`.Array {
+    public func hash(into hasher: inout Hasher) {
+        IETF.RFC.`8259`.Value.array(self).hash(into: &hasher)
+    }
+
+    public static func == (lhs: Self, rhs: Self) -> Bool {
+        IETF.RFC.`8259`.Value.array(lhs) == .array(rhs)
     }
 }
