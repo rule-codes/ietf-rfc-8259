@@ -50,7 +50,7 @@ extension `IETF.RFC.8259.Object.Name Tests`.Test {
     func `repeated names are given once each, and reading keeps every pair`() throws {
         let object = try #require(try `IETF.RFC.8259.Object.Name Tests`.parse(#"{"b":1,"a":2,"b":3,"b":4,"c":5,"a":6}"#).object)
         #expect(object.count == 6)
-        #expect(object["b"] == 1)
+        #expect(object["b"] == 4)
         #expect(object.repeatedNames == ["b", "a"])
     }
 

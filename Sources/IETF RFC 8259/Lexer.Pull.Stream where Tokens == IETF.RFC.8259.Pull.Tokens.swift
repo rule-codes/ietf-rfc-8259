@@ -378,5 +378,6 @@ package func _lexInteger(_ text: borrowing Swift.Span<Byte>) -> Int64? {
         guard !scaledOverflow, !sumOverflow else { return nil }
         value = sum
     }
+    guard !negative || value != 0 else { return nil }
     return value
 }

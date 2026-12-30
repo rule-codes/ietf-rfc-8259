@@ -18,29 +18,11 @@ extension IETF.RFC.`8259` {
 
 extension IETF.RFC.`8259`.Number {
 
-    public var int64: Int64? {
-        guard case .integer(let v) = parsed else { return nil }
-        return v
-    }
+    public var int64: Int64? { Int64(exactly: self) }
 
-    public var uint64: UInt64? {
-        guard case .unsigned(let v) = parsed else { return nil }
-        return v
-    }
+    public var uint64: UInt64? { UInt64(exactly: self) }
 
-    public var int: Int? {
-        switch parsed {
-        case .integer(let v):
-            return Int(exactly: v)
-
-        case .unsigned(let v):
-            return Int(exactly: v)
-
-        case .float(let v):
-            guard v == v.rounded() else { return nil }
-            return Int(exactly: v)
-        }
-    }
+    public var int: Int? { Int(exactly: self) }
 
     public var double: Double {
         switch parsed {
@@ -60,8 +42,8 @@ extension IETF.RFC.`8259`.Number {
         case .integer, .unsigned:
             return true
 
-        case .float(let v):
-            return v == v.rounded() && v.isFinite
+        case .float:
+            return Original.Digits(original).isWhole
         }
     }
 }
@@ -76,9 +58,10 @@ extension IETF.RFC.`8259`.Number {
 
     public init?(_ original: Original) {
         let text = original.string
-        if let value = Int64(text) {
+        let isNegative = text.utf8.first == UInt8(ascii: "-")
+        if let value = Int64(text), !isNegative || value != 0 {
             self.init(unchecked: .integer(value), original: original)
-        } else if let value = UInt64(text) {
+        } else if !isNegative, let value = UInt64(text) {
             self.init(unchecked: .unsigned(value), original: original)
         } else if let value = Double(text), value.isFinite {
             self.init(unchecked: .float(value), original: original)

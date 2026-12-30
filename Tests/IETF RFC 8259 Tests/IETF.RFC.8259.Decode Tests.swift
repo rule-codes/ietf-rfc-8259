@@ -25,7 +25,8 @@ extension `IETF.RFC.8259.Decode Tests`.Test.Unit {
         let object = try #require(value.object)
         #expect(object.keys == ["b", "a", "b"])
         #expect(object["a"] == .string("x\n"))
-        #expect(object["b"]?.array?.first?.number?.description == "1.50")
+        #expect(object["b"] == 2)
+        #expect(object.values.first?.array?.first?.number?.description == "1.50")
     }
 }
 

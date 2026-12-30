@@ -73,7 +73,7 @@ extension IETF.RFC.`8259`.Object {
 
     public subscript(_ key: String) -> IETF.RFC.`8259`.Value? {
         get {
-            _storage.first { IETF.RFC.`8259`.equal($0.key, key) }?.value
+            _storage.last { IETF.RFC.`8259`.equal($0.key, key) }?.value
         }
         set {
             guard let newValue else {

@@ -37,6 +37,29 @@ extension `IETF.RFC.8259.Number Tests`.Test {
         #expect([signed.isFloatingPoint, unsigned.isFloatingPoint, floating.isFloatingPoint] == [false, false, true])
     }
 
+    @Test(
+        arguments: [
+            ("1.0", 1, true), ("1e2", 100, true), ("-1.50E+1", -15, true), ("1200e-2", 12, true), ("0.0e-9", 0, true), ("-0", 0, true),
+            ("9223372036854775807.0", .max, true), ("9223372036854775808.0", nil, true), ("9007199254740992.5", nil, false),
+            ("1e-400", nil, false), ("1e300", nil, true), ("1e-99999999999999999999", nil, false),
+        ] as [(String, Int64?, Bool)]
+    )
+    func `a whole number is an integer however it is written, and never rounded`(_ text: String, _ value: Int64?, _ whole: Bool) throws {
+        let original = try #require(IETF.RFC.`8259`.Number.Original(utf8: text))
+        let number = try #require(IETF.RFC.`8259`.Number(original))
+        #expect(number.int64 == value)
+        #expect(Int64(exactly: number) == value)
+        #expect(number.isInteger == whole)
+    }
+
+    @Test(arguments: ["-0", "-0.0", "-0e1"])
+    func `a negative zero keeps its sign as a Double`(_ text: String) throws {
+        let value = try IETF.RFC.`8259`.Decode.parse([Byte](utf8: text))
+        let number = try #require(value.number)
+        #expect(number.double.bitPattern == (-0.0).bitPattern)
+        #expect(number.int == 0)
+    }
+
     @Test(arguments: [Double.nan, .infinity, -.infinity])
     func `a Double that is not finite is no number`(_ value: Double) {
         #expect(IETF.RFC.`8259`.Number(value) == nil)
