@@ -188,8 +188,8 @@ extension `IETF.RFC.8259.Encode Tests`.Test.`Edge Case` {
                 escapeNonASCII: bits & 8 != 0
             )
             let bytes = IETF.RFC.`8259`.Encode.encode(value, options: options)
-            #expect(bytes.first == 0x5B)
-            #expect(try IETF.RFC.`8259`.Decode.parse(bytes.map(Byte.init(bitPattern:))) == value)
+            #expect(bytes.first == ASCII.Code.leftBracket.byte)
+            #expect(try IETF.RFC.`8259`.Decode.parse(bytes) == value)
         }
     }
 }
