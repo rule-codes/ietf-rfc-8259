@@ -52,7 +52,7 @@ package func _checkUTF8(
 @inlinable
 public func _lexString(
     scanner: inout Lexer.Scanner,
-    scratch: inout [UInt8]
+    scratch: inout [Byte]
 ) throws(IETF.RFC.`8259`.Error) -> String {
     let startCursor = scanner.position
     guard let first: Byte = scanner.peek() else {
@@ -103,7 +103,7 @@ public func _lexString(
     do {
         let prefix = scanner.extract(from: contentCursor)
         for index in prefix.indices {
-            scratch.append(prefix[index].underlying)
+            scratch.append(prefix[index])
         }
     }
 
@@ -111,7 +111,7 @@ public func _lexString(
         guard byte.underlying < 0x80 else {
 
             isASCII = false
-            scratch.append(byte.underlying)
+            scratch.append(byte)
             scanner.advance()
             continue
         }
@@ -125,7 +125,7 @@ public func _lexString(
                 return scratch.withUnsafeBufferPointer { src -> String in
                     String(unsafeUninitializedCapacity: count) { dst in
                         if count > 0, let target = dst.baseAddress, let source = src.baseAddress {
-                            unsafe target.update(from: source, count: count)
+                            unsafe UnsafeMutableRawPointer(target).copyMemory(from: source, byteCount: count)
                         }
                         return count
                     }
@@ -147,7 +147,7 @@ public func _lexString(
 
         default:
 
-            scratch.append(code.underlying)
+            scratch.append(code.byte)
             scanner.advance()
         }
     }
@@ -161,7 +161,7 @@ public func _lexString(
 @inlinable
 package func _lexEscape(
     scanner: inout Lexer.Scanner,
-    into scratch: inout [UInt8]
+    into scratch: inout [Byte]
 ) throws(IETF.RFC.`8259`.Error) {
 
     guard let escaped: Byte = scanner.peek() else {
@@ -179,14 +179,14 @@ package func _lexEscape(
         )
     }
     switch code {
-    case .quotationMark: scratch.append(ASCII.Code.quotationMark.underlying)
-    case .reverseSlant: scratch.append(ASCII.Code.reverseSlant.underlying)
-    case .solidus: scratch.append(ASCII.Code.solidus.underlying)
-    case .b: scratch.append(ASCII.Code.bs.underlying)
-    case .f: scratch.append(ASCII.Code.ff.underlying)
-    case .n: scratch.append(ASCII.Code.lf.underlying)
-    case .r: scratch.append(ASCII.Code.cr.underlying)
-    case .t: scratch.append(ASCII.Code.htab.underlying)
+    case .quotationMark: scratch.append(ASCII.Code.quotationMark.byte)
+    case .reverseSlant: scratch.append(ASCII.Code.reverseSlant.byte)
+    case .solidus: scratch.append(ASCII.Code.solidus.byte)
+    case .b: scratch.append(ASCII.Code.bs.byte)
+    case .f: scratch.append(ASCII.Code.ff.byte)
+    case .n: scratch.append(ASCII.Code.lf.byte)
+    case .r: scratch.append(ASCII.Code.cr.byte)
+    case .t: scratch.append(ASCII.Code.htab.byte)
     case .u: try _lexUnicodeEscape(scanner: &scanner, into: &scratch)
 
     default:
@@ -200,9 +200,9 @@ package func _lexEscape(
 @inlinable
 package func _lexUnicodeEscape(
     scanner: inout Lexer.Scanner,
-    into scratch: inout [UInt8]
+    into scratch: inout [Byte]
 ) throws(IETF.RFC.`8259`.Error) {
-    UTF8.encode(try _lexScalar(scanner: &scanner)) { scratch.append($0) }
+    UTF8.encode(try _lexScalar(scanner: &scanner)) { scratch.append(Byte(bitPattern: $0)) }
 }
 
 @inlinable

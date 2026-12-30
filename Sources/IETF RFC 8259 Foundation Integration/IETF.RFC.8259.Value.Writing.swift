@@ -1,10 +1,11 @@
+import Byte
 import Foundation
 import IETF_RFC_8259
 
 extension IETF.RFC.`8259`.Value {
 
     struct Writing {
-        private(set) var octets: [UInt8] = []
+        private(set) var octets: [Byte] = []
         private var indent = 0
         private let pretty: Bool
         private let sorted: Bool
@@ -212,11 +213,11 @@ extension IETF.RFC.`8259`.Value.Writing {
 
     private mutating func writeIndent() {
         guard pretty else { return }
-        octets.append(contentsOf: repeatElement(0x20, count: indent))
+        octets.append(contentsOf: repeatElement(ASCII.Code.sp.byte, count: indent))
     }
 
     private mutating func put(_ text: String) {
-        octets.append(contentsOf: text.utf8)
+        octets.append(utf8: text)
     }
 
     private static func error(_ description: String) -> NSError {

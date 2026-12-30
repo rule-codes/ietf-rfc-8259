@@ -63,8 +63,8 @@ extension `IETF.RFC.8259.Encode Tests`.Test.Unit {
 
     @Test
     func `each literal is written as itself`() {
-        #expect(IETF.RFC.`8259`.Encode.encode([nil, true, false]) == [UInt8]("[null,true,false]".utf8))
-        #expect(IETF.RFC.`8259`.Encode.encode(false) == [UInt8]("false".utf8))
+        #expect(IETF.RFC.`8259`.Encode.encode([nil, true, false]) == [Byte](utf8: "[null,true,false]"))
+        #expect(IETF.RFC.`8259`.Encode.encode(false) == [Byte](utf8: "false"))
     }
 
     @Test(arguments: ["  ", "    ", "\t", "\t\t"])
@@ -88,7 +88,7 @@ extension `IETF.RFC.8259.Encode Tests`.Test.Unit {
     @Test
     func `an object past the depth of an encoder is refused`() {
         var encoder = IETF.RFC.`8259`.Encode.Encoder(options: .init(), maxDepth: 1)
-        var buffer: [UInt8] = []
+        var buffer: [Byte] = []
         #expect(throws: IETF.RFC.`8259`.Encode.Error.depthExceeded(maxDepth: 1)) {
             try encoder.encode(["a": ["b": 1]], into: &buffer)
         }
@@ -96,7 +96,7 @@ extension `IETF.RFC.8259.Encode Tests`.Test.Unit {
 
     @Test
     func `encoding into a buffer appends to what it holds`() {
-        var buffer = [UInt8]("data: ".utf8)
+        var buffer = [Byte](utf8: "data: ")
         IETF.RFC.`8259`.Encode.encode(["a": 1.5], into: &buffer)
         #expect(String(decoding: buffer, as: UTF8.self) == #"data: {"a":1.5}"#)
     }
@@ -107,7 +107,7 @@ extension `IETF.RFC.8259.Encode Tests`.Test.`Edge Case` {
     @Test
     func `a value nested past the maximum depth is refused by name`() {
         var encoder = IETF.RFC.`8259`.Encode.Encoder(options: .init(), maxDepth: 1)
-        var buffer: [UInt8] = []
+        var buffer: [Byte] = []
         let error = #expect(throws: IETF.RFC.`8259`.Encode.Error.self) { try encoder.encode([[[1]]], into: &buffer) }
         #expect(error?.description == "JSON encoding exceeded maximum depth of 1")
     }
@@ -116,7 +116,7 @@ extension `IETF.RFC.8259.Encode Tests`.Test.`Edge Case` {
     func `the encoder writes as many levels as its limit and refuses one more`(limit: Int) throws {
         let levels = try Cardinal(limit)
         var encoder = IETF.RFC.`8259`.Encode.Encoder(options: .init(), maxDepth: levels)
-        var buffer: [UInt8] = []
+        var buffer: [Byte] = []
         try encoder.encode(Self.nested(limit), into: &buffer)
 
         #expect(throws: IETF.RFC.`8259`.Encode.Error.depthExceeded(maxDepth: levels)) {
@@ -142,7 +142,7 @@ extension `IETF.RFC.8259.Encode Tests`.Test.`Edge Case` {
         let closing = String(repeating: "]}", count: 750)
         #expect(`IETF.RFC.8259.Encode Tests`.text(value) == opening + "1" + closing)
 
-        var buffer: [UInt8] = []
+        var buffer: [Byte] = []
         IETF.RFC.`8259`.Encode.encode(value, into: &buffer)
         #expect(String(decoding: buffer, as: UTF8.self) == opening + "1" + closing)
 

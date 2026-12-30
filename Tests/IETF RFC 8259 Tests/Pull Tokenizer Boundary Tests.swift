@@ -126,7 +126,7 @@ private func lexedString(octets: [UInt8]) -> Result<String, IETF.RFC.`8259`.Erro
 
 private func lexedString(_ span: borrowing Swift::Span<Byte>) -> Result<String, IETF.RFC.`8259`.Error> {
     var scanner = Lexer.Scanner(span)
-    var scratch: [UInt8] = []
+    var scratch: [Byte] = []
     do throws(IETF.RFC.`8259`.Error) {
         return .success(try _lexString(scanner: &scanner, scratch: &scratch))
     } catch {

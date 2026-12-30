@@ -8,7 +8,7 @@ private func string(_ text: String) -> Result<String, IETF.RFC.`8259`.Error> {
     let bytes = Array(text.utf8).map(Byte.init(bitPattern:))
     let span = bytes.span
     var scanner = Lexer.Scanner(span)
-    var scratch: [UInt8] = []
+    var scratch: [Byte] = []
     do throws(IETF.RFC.`8259`.Error) {
         return .success(try _lexString(scanner: &scanner, scratch: &scratch))
     } catch {

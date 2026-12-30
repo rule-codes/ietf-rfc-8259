@@ -1,4 +1,5 @@
 public import ASCII
+public import Byte
 public import Cardinal
 
 extension IETF.RFC.`8259`.Encode {
@@ -8,7 +9,7 @@ extension IETF.RFC.`8259`.Encode {
         let options: Options
 
         @usableFromInline
-        let indent: [UInt8]
+        let indent: [Byte]
 
         @usableFromInline
         var depth: Int
@@ -30,32 +31,32 @@ extension IETF.RFC.`8259`.Encode.Encoder {
 
     @usableFromInline static let recursion = 64
 
-    @usableFromInline static let keywordNull: [UInt8] = [ASCII.Code.n.underlying, ASCII.Code.u.underlying, ASCII.Code.l.underlying, ASCII.Code.l.underlying]
-    @usableFromInline static let keywordTrue: [UInt8] = [ASCII.Code.t.underlying, ASCII.Code.r.underlying, ASCII.Code.u.underlying, ASCII.Code.e.underlying]
-    @usableFromInline static let keywordFalse: [UInt8] = [
-        ASCII.Code.f.underlying, ASCII.Code.a.underlying, ASCII.Code.l.underlying, ASCII.Code.s.underlying, ASCII.Code.e.underlying,
+    @usableFromInline static let keywordNull: [Byte] = [ASCII.Code.n.byte, ASCII.Code.u.byte, ASCII.Code.l.byte, ASCII.Code.l.byte]
+    @usableFromInline static let keywordTrue: [Byte] = [ASCII.Code.t.byte, ASCII.Code.r.byte, ASCII.Code.u.byte, ASCII.Code.e.byte]
+    @usableFromInline static let keywordFalse: [Byte] = [
+        ASCII.Code.f.byte, ASCII.Code.a.byte, ASCII.Code.l.byte, ASCII.Code.s.byte, ASCII.Code.e.byte,
     ]
 
-    @usableFromInline static let escapeQuote: [UInt8] = [ASCII.Code.reverseSlant.underlying, ASCII.Code.quotationMark.underlying]
-    @usableFromInline static let escapeBackslash: [UInt8] = [
-        ASCII.Code.reverseSlant.underlying, ASCII.Code.reverseSlant.underlying,
+    @usableFromInline static let escapeQuote: [Byte] = [ASCII.Code.reverseSlant.byte, ASCII.Code.quotationMark.byte]
+    @usableFromInline static let escapeBackslash: [Byte] = [
+        ASCII.Code.reverseSlant.byte, ASCII.Code.reverseSlant.byte,
     ]
-    @usableFromInline static let escapeSlash: [UInt8] = [ASCII.Code.reverseSlant.underlying, ASCII.Code.solidus.underlying]
-    @usableFromInline static let escapeBackspace: [UInt8] = [ASCII.Code.reverseSlant.underlying, ASCII.Code.b.underlying]
-    @usableFromInline static let escapeFormfeed: [UInt8] = [ASCII.Code.reverseSlant.underlying, ASCII.Code.f.underlying]
-    @usableFromInline static let escapeNewline: [UInt8] = [ASCII.Code.reverseSlant.underlying, ASCII.Code.n.underlying]
-    @usableFromInline static let escapeCarriageReturn: [UInt8] = [ASCII.Code.reverseSlant.underlying, ASCII.Code.r.underlying]
-    @usableFromInline static let escapeTab: [UInt8] = [ASCII.Code.reverseSlant.underlying, ASCII.Code.t.underlying]
-    @usableFromInline static let escapeUnicodePrefix: [UInt8] = [ASCII.Code.reverseSlant.underlying, ASCII.Code.u.underlying]
+    @usableFromInline static let escapeSlash: [Byte] = [ASCII.Code.reverseSlant.byte, ASCII.Code.solidus.byte]
+    @usableFromInline static let escapeBackspace: [Byte] = [ASCII.Code.reverseSlant.byte, ASCII.Code.b.byte]
+    @usableFromInline static let escapeFormfeed: [Byte] = [ASCII.Code.reverseSlant.byte, ASCII.Code.f.byte]
+    @usableFromInline static let escapeNewline: [Byte] = [ASCII.Code.reverseSlant.byte, ASCII.Code.n.byte]
+    @usableFromInline static let escapeCarriageReturn: [Byte] = [ASCII.Code.reverseSlant.byte, ASCII.Code.r.byte]
+    @usableFromInline static let escapeTab: [Byte] = [ASCII.Code.reverseSlant.byte, ASCII.Code.t.byte]
+    @usableFromInline static let escapeUnicodePrefix: [Byte] = [ASCII.Code.reverseSlant.byte, ASCII.Code.u.byte]
 
-    @usableFromInline static let indent1: [UInt8] = Swift.Array("  ".utf8)
-    @usableFromInline static let indent2: [UInt8] = Swift.Array("    ".utf8)
-    @usableFromInline static let indent3: [UInt8] = Swift.Array("      ".utf8)
-    @usableFromInline static let indent4: [UInt8] = Swift.Array("        ".utf8)
-    @usableFromInline static let indent5: [UInt8] = Swift.Array("          ".utf8)
-    @usableFromInline static let indent6: [UInt8] = Swift.Array("            ".utf8)
-    @usableFromInline static let indent7: [UInt8] = Swift.Array("              ".utf8)
-    @usableFromInline static let indent8: [UInt8] = Swift.Array("                ".utf8)
+    @usableFromInline static let indent1: [Byte] = [Byte](utf8: "  ")
+    @usableFromInline static let indent2: [Byte] = [Byte](utf8: "    ")
+    @usableFromInline static let indent3: [Byte] = [Byte](utf8: "      ")
+    @usableFromInline static let indent4: [Byte] = [Byte](utf8: "        ")
+    @usableFromInline static let indent5: [Byte] = [Byte](utf8: "          ")
+    @usableFromInline static let indent6: [Byte] = [Byte](utf8: "            ")
+    @usableFromInline static let indent7: [Byte] = [Byte](utf8: "              ")
+    @usableFromInline static let indent8: [Byte] = [Byte](utf8: "                ")
 }
 
 extension IETF.RFC.`8259`.Encode.Encoder {
@@ -64,7 +65,7 @@ extension IETF.RFC.`8259`.Encode.Encoder {
     public mutating func encode<Buffer: Swift.RangeReplaceableCollection>(
         _ value: IETF.RFC.`8259`.Value,
         into buffer: inout Buffer
-    ) throws(IETF.RFC.`8259`.Encode.Error) where Buffer.Element == UInt8 {
+    ) throws(IETF.RFC.`8259`.Encode.Error) where Buffer.Element == Byte {
         switch value {
         case .null:
             buffer.append(contentsOf: Self.keywordNull)
@@ -78,7 +79,7 @@ extension IETF.RFC.`8259`.Encode.Encoder {
         case .number(let n):
 
             let original = n.original
-            for offset in original.indices { buffer.append(original.byte(at: offset).underlying) }
+            for offset in original.indices { buffer.append(original.byte(at: offset)) }
 
         case .string(let s):
             encodeString(s, into: &buffer)
@@ -97,31 +98,33 @@ extension IETF.RFC.`8259`.Encode.Encoder {
     package mutating func encodeString<Buffer: Swift.RangeReplaceableCollection>(
         _ string: String,
         into buffer: inout Buffer
-    ) where Buffer.Element == UInt8 {
-        buffer.append(ASCII.Code.quotationMark.underlying)
+    ) where Buffer.Element == Byte {
+        buffer.append(ASCII.Code.quotationMark.byte)
 
         var mutableString = string
         mutableString.withUTF8 { utf8 in
-            unsafe _escapeUTF8(utf8, escapeSlashes: options.escapeSlashes, into: &buffer)
+            unsafe utf8.withMemoryRebound(to: Byte.self) { bytes in
+                unsafe _escapeUTF8(bytes, escapeSlashes: options.escapeSlashes, into: &buffer)
+            }
         }
 
-        buffer.append(ASCII.Code.quotationMark.underlying)
+        buffer.append(ASCII.Code.quotationMark.byte)
     }
 
     @unsafe
     @usableFromInline
     func _escapeUTF8<Buffer: Swift.RangeReplaceableCollection>(
-        _ utf8: UnsafeBufferPointer<UInt8>,
+        _ utf8: UnsafeBufferPointer<Byte>,
         escapeSlashes: Bool,
         into buffer: inout Buffer
-    ) where Buffer.Element == UInt8 {
+    ) where Buffer.Element == Byte {
         guard let base = utf8.baseAddress else { return }
         var cursor = unsafe base
         let end = unsafe base + utf8.count
         var mark = unsafe cursor
 
         while unsafe cursor < end {
-            switch unsafe cursor.pointee {
+            switch unsafe cursor.pointee.bitPattern {
             case 0x22:
                 unsafe _appendSafe(from: mark, to: cursor, into: &buffer)
                 buffer.append(contentsOf: Self.escapeQuote)
@@ -173,13 +176,13 @@ extension IETF.RFC.`8259`.Encode.Encoder {
             case 0x00...0x1F:
                 unsafe _appendSafe(from: mark, to: cursor, into: &buffer)
                 buffer.append(contentsOf: Self.escapeUnicodePrefix)
-                unsafe encodeHex(UInt16(cursor.pointee), into: &buffer)
+                unsafe encodeHex(UInt16(cursor.pointee.bitPattern), into: &buffer)
                 unsafe cursor += 1
                 unsafe mark = cursor
 
             case 0x7F... where options.escapeNonASCII:
                 unsafe _appendSafe(from: mark, to: cursor, into: &buffer)
-                let lead = unsafe cursor.pointee
+                let lead = unsafe cursor.pointee.bitPattern
                 let width = lead < 0x80 ? 1 : lead < 0xE0 ? 2 : lead < 0xF0 ? 3 : 4
                 for unit in unsafe Swift::String(decoding: UnsafeBufferPointer(start: cursor, count: width), as: UTF8.self).utf16 {
                     buffer.append(contentsOf: Self.escapeUnicodePrefix)
@@ -199,10 +202,10 @@ extension IETF.RFC.`8259`.Encode.Encoder {
     @unsafe
     @usableFromInline
     func _appendSafe<Buffer: Swift.RangeReplaceableCollection>(
-        from mark: UnsafePointer<UInt8>,
-        to cursor: UnsafePointer<UInt8>,
+        from mark: UnsafePointer<Byte>,
+        to cursor: UnsafePointer<Byte>,
         into buffer: inout Buffer
-    ) where Buffer.Element == UInt8 {
+    ) where Buffer.Element == Byte {
         let count = unsafe cursor - mark
         if count > 0 {
             unsafe buffer.append(contentsOf: UnsafeBufferPointer(start: mark, count: count))
@@ -213,11 +216,11 @@ extension IETF.RFC.`8259`.Encode.Encoder {
     func encodeHex<Buffer: Swift.RangeReplaceableCollection>(
         _ value: UInt16,
         into buffer: inout Buffer
-    ) where Buffer.Element == UInt8 {
+    ) where Buffer.Element == Byte {
 
         for shift in stride(from: 12, through: 0, by: -4) {
             if let digit = ASCII.Hexadecimal.code(UInt8((value >> UInt16(truncatingIfNeeded: shift)) & 0x0F), case: .lower) {
-                buffer.append(digit.underlying)
+                buffer.append(digit.byte)
             }
         }
     }
@@ -226,8 +229,8 @@ extension IETF.RFC.`8259`.Encode.Encoder {
     mutating func encodeArray<Buffer: Swift.RangeReplaceableCollection>(
         _ array: IETF.RFC.`8259`.Array,
         into buffer: inout Buffer
-    ) throws(IETF.RFC.`8259`.Encode.Error) where Buffer.Element == UInt8 {
-        buffer.append(ASCII.Code.leftBracket.underlying)
+    ) throws(IETF.RFC.`8259`.Encode.Error) where Buffer.Element == Byte {
+        buffer.append(ASCII.Code.leftBracket.byte)
 
         guard depth < limit else {
             throw .depthExceeded(maxDepth: Cardinal(UInt(clamping: limit)))
@@ -237,12 +240,12 @@ extension IETF.RFC.`8259`.Encode.Encoder {
         var first = true
         for element in array {
             if !first {
-                buffer.append(ASCII.Code.comma.underlying)
+                buffer.append(ASCII.Code.comma.byte)
             }
             first = false
 
             if options.prettyPrint {
-                buffer.append(ASCII.Code.lf.underlying)
+                buffer.append(ASCII.Code.lf.byte)
                 appendIndent(into: &buffer)
             }
 
@@ -252,19 +255,19 @@ extension IETF.RFC.`8259`.Encode.Encoder {
         depth -= 1
 
         if !array.isEmpty && options.prettyPrint {
-            buffer.append(ASCII.Code.lf.underlying)
+            buffer.append(ASCII.Code.lf.byte)
             appendIndent(into: &buffer)
         }
 
-        buffer.append(ASCII.Code.rightBracket.underlying)
+        buffer.append(ASCII.Code.rightBracket.byte)
     }
 
     @inlinable
     mutating func encodeObject<Buffer: Swift.RangeReplaceableCollection>(
         _ object: IETF.RFC.`8259`.Object,
         into buffer: inout Buffer
-    ) throws(IETF.RFC.`8259`.Encode.Error) where Buffer.Element == UInt8 {
-        buffer.append(ASCII.Code.leftBrace.underlying)
+    ) throws(IETF.RFC.`8259`.Encode.Error) where Buffer.Element == Byte {
+        buffer.append(ASCII.Code.leftBrace.byte)
 
         guard depth < limit else {
             throw .depthExceeded(maxDepth: Cardinal(UInt(clamping: limit)))
@@ -273,34 +276,34 @@ extension IETF.RFC.`8259`.Encode.Encoder {
 
         var first = true
         for (key, value) in options.sortKeys ? object.membersInNameOrder : object._storage {
-            if !first { buffer.append(ASCII.Code.comma.underlying) }
+            if !first { buffer.append(ASCII.Code.comma.byte) }
             first = false
             if options.prettyPrint {
-                buffer.append(ASCII.Code.lf.underlying)
+                buffer.append(ASCII.Code.lf.byte)
                 appendIndent(into: &buffer)
             }
             encodeString(key, into: &buffer)
-            buffer.append(ASCII.Code.colon.underlying)
-            if options.prettyPrint { buffer.append(ASCII.Code.sp.underlying) }
+            buffer.append(ASCII.Code.colon.byte)
+            if options.prettyPrint { buffer.append(ASCII.Code.sp.byte) }
             try encode(value, into: &buffer)
         }
 
         depth -= 1
 
         if !object.isEmpty && options.prettyPrint {
-            buffer.append(ASCII.Code.lf.underlying)
+            buffer.append(ASCII.Code.lf.byte)
             appendIndent(into: &buffer)
         }
 
-        buffer.append(ASCII.Code.rightBrace.underlying)
+        buffer.append(ASCII.Code.rightBrace.byte)
     }
 
     @inlinable
     func appendIndent<Buffer: Swift.RangeReplaceableCollection>(
         into buffer: inout Buffer
-    ) where Buffer.Element == UInt8 {
+    ) where Buffer.Element == Byte {
 
-        if indent.count == 2 && indent[0] == ASCII.Code.sp.underlying && indent[1] == ASCII.Code.sp.underlying {
+        if indent.count == 2 && indent[0] == ASCII.Code.sp.byte && indent[1] == ASCII.Code.sp.byte {
             switch depth {
             case 0: return
             case 1: buffer.append(contentsOf: Self.indent1)

@@ -1,3 +1,4 @@
+public import Byte
 import Cardinal
 
 extension IETF.RFC.`8259` {
@@ -22,8 +23,8 @@ extension IETF.RFC.`8259`.Encode {
     public static func encode(
         _ value: IETF.RFC.`8259`.Value,
         options: IETF.RFC.`8259`.Encode.Options = IETF.RFC.`8259`.Encode.Options()
-    ) -> [UInt8] {
-        var buffer: [UInt8] = []
+    ) -> [Byte] {
+        var buffer: [Byte] = []
         buffer.reserveCapacity(minimumCount(value, options: options))
         var encoder = Encoder(options: options, maxDepth: .max)
         do throws(IETF.RFC.`8259`.Encode.Error) {
@@ -37,7 +38,7 @@ extension IETF.RFC.`8259`.Encode {
         _ value: IETF.RFC.`8259`.Value,
         into buffer: inout Buffer,
         options: IETF.RFC.`8259`.Encode.Options = IETF.RFC.`8259`.Encode.Options()
-    ) where Buffer.Element == UInt8 {
+    ) where Buffer.Element == Byte {
         var encoder = Encoder(options: options, maxDepth: .max)
         do throws(IETF.RFC.`8259`.Encode.Error) {
             try encoder.encode(value, into: &buffer)
