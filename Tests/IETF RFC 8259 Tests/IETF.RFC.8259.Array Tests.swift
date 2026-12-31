@@ -19,6 +19,15 @@ extension `IETF.RFC.8259.Array Tests`.Test {
         #expect(array.description == #"["a", 2, 3]"#)
     }
 
+    @Test
+    func `equal arrays are one member of a set, in whatever way they were made`() {
+        var appended = IETF.RFC.`8259`.Array()
+        appended.append(contentsOf: [1, [2]])
+        let literal: IETF.RFC.`8259`.Array = [1, [2]]
+        #expect(Swift::Set([appended, literal]).count == 1)
+        #expect(!Swift::Set([literal]).contains([[2], 1]))
+    }
+
     #if os(macOS) || os(Linux) || os(Windows)
         @Test(.timeLimit(.minutes(1)))
         func `a position past the end stops the program`() async {
