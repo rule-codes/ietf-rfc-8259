@@ -1,108 +1,94 @@
 [
   {
     "place": "Sources/IETF RFC 8259 Foundation Integration/IETF.RFC.8259.Number.Parsed+Foundation.swift foundation unseen",
-    "digest": "f6a2a4612343e873-5b496579d7df9176",
+    "digest": "573547024d533276-75aaded21ef169e0",
     "claim": "safe",
     "reason": "This initializer of NSNumber takes every value of its type. It is handed value.",
-    "writer": 11107
+    "writer": 11714
   },
   {
     "place": "Sources/IETF RFC 8259 Foundation Integration/IETF.RFC.8259.Number.Parsed+Foundation.swift foundation unseen",
-    "digest": "6f84a862ab4a95a8-5b496579d7df9176",
+    "digest": "a246703aee112098-75aaded21ef169e0",
     "claim": "safe",
     "reason": "This initializer of NSNumber takes every value of its type. It is handed value.",
-    "writer": 11107
+    "writer": 11714
   },
   {
     "place": "Sources/IETF RFC 8259 Foundation Integration/IETF.RFC.8259.Number.Parsed+Foundation.swift foundation unseen",
-    "digest": "10e1af2f0cac7f09-5b496579d7df9176",
+    "digest": "978b45be83ff1ba0-75aaded21ef169e0",
     "claim": "safe",
     "reason": "This initializer of NSNumber takes every value of its type. It is handed value.",
-    "writer": 11107
+    "writer": 11714
   },
   {
     "place": "Sources/IETF RFC 8259 Foundation Integration/IETF.RFC.8259.Value+foundation objects.swift foundation unseen",
-    "digest": "00ccac55812838fb-08dcf2fbc6a02127",
+    "digest": "540e6299f8c94fe7-9b4214a377c5b959",
     "claim": "safe",
     "reason": "This initializer of NSNumber takes every value of its type. It is handed bool.",
-    "writer": 11107
+    "writer": 11714
   },
   {
     "place": "Sources/IETF RFC 8259 Foundation Integration/IETF.RFC.8259.Value+foundation objects.swift foundation unseen",
-    "digest": "02a4f168b0c8aa81-f17920e7159fc6ad",
+    "digest": "9d6d1e19690dec84-1b53a6f05b6846c9",
     "claim": "safe",
     "reason": "It takes every text and gives nil for one that is no decimal number or is too large. It is handed the text of a JSON number.",
-    "writer": 11107
+    "writer": 11714
   },
   {
     "place": "Sources/IETF RFC 8259 Foundation Integration/IETF.RFC.8259.Value+foundation objects.swift foundation unseen",
-    "digest": "e1dd725c968870a1-f17920e7159fc6ad",
+    "digest": "09deec8a0f3a2f8f-1b53a6f05b6846c9",
     "claim": "safe",
     "reason": "It takes every Decimal; it is handed one that is finite.",
-    "writer": 11107
+    "writer": 11714
   },
   {
     "place": "Sources/IETF RFC 8259 Foundation Integration/IETF.RFC.8259.Value+foundation objects.swift foundationNull unseen",
-    "digest": "5746aab384d1076b-3ce2e3a81ff6894d",
+    "digest": "3e566c4b7a0856ec-676be56e78ce26c7",
     "claim": "safe",
     "reason": "It takes no value and gives the one null of Foundation.",
-    "writer": 11107
+    "writer": 11714
   },
   {
     "place": "Sources/IETF RFC 8259 Foundation Integration/IETF.RFC.8259.Value+foundation objects.swift refusal unseen",
-    "digest": "db8cb68ac995dca8-89cdba724d76aa07",
+    "digest": "6b0201039409a491-8f679414d6b56edb",
     "claim": "safe",
     "reason": "It takes every domain, code and user info; it is handed the constants of Cocoa and a text.",
-    "writer": 11107
+    "writer": 11714
   },
   {
     "place": "Sources/IETF RFC 8259 Foundation Integration/IETF.RFC.8259.Value+foundation options.swift foundation precondition",
-    "digest": "a09bf1ecf5b2ca48-75a61963967d45b1",
+    "digest": "4f075350f3840449-ff49e3a0b1a486e3",
     "claim": "safe",
     "reason": "mark is a literal 0, 2, 3 or 4, as encoding(of:) returns it. It is never negative, and dropFirst takes a count past the end.",
-    "writer": 10868
+    "writer": 11714
   },
   {
     "place": "Sources/IETF RFC 8259 Foundation Integration/IETF.RFC.8259.Value+foundation text.swift encoding index",
-    "digest": "80e79aa58061f364-120672e9fcf6c7ea",
+    "digest": "123ed554fa2f62b9-57d73ceab269411d",
     "claim": "safe",
     "reason": "offset counts the octets of text.prefix(4), so it is at most 3, and head holds four.",
-    "writer": 10868
+    "writer": 11714
   },
   {
     "place": "Sources/IETF RFC 8259 Foundation Integration/IETF.RFC.8259.Value+foundation text.swift utf8 precondition",
-    "digest": "4f529993aa44bb98-b3a53be9302de5fb",
+    "digest": "adfa03007a3e0be0-8b716fa439f60fa6",
     "claim": "safe",
     "reason": "mark is a literal 0, 2, 3 or 4, as encoding(of:) returns it. It is never negative, and dropFirst takes a count past the end.",
-    "writer": 10868
+    "writer": 11714
   },
   {
     "place": "Sources/IETF RFC 8259 Foundation Integration/IETF.RFC.8259.Value+foundation text.swift utf8 unseen",
-    "digest": "5070fa644117307b-5709eb83877e1ad1",
-    "claim": "safe",
-    "reason": "It takes no value and makes empty data.",
-    "writer": 11107
-  },
-  {
-    "place": "Sources/IETF RFC 8259 Foundation Integration/IETF.RFC.8259.Value+foundation text.swift utf8 unseen",
-    "digest": "36d641b4edf40cf0-5709eb83877e1ad1",
+    "digest": "abfc286e68011c2d-2bc94a88dabf7e40",
     "claim": "safe",
     "reason": "count is units.count, the size of an array that exists, so it is never negative.",
-    "writer": 11107
+    "writer": 11714
   },
   {
     "place": "Sources/IETF RFC 8259 Foundation Integration/IETF.RFC.8259.Value+foundation text.swift utf8 unseen",
-    "digest": "393ae46df127efd6-5709eb83877e1ad1",
+    "digest": "b09a979bc30dc01b-2bc94a88dabf7e40",
     "claim": "safe",
     "reason": "transcode takes every sequence of code units and stops at the first error, for stoppingOnError is true. It is handed the units and a closure that appends an octet.",
-    "writer": 11107
-  },
-  {
-    "place": "Sources/IETF RFC 8259 Foundation Integration/IETF.RFC.8259.Value+foundation text.swift utf8 unseen",
-    "digest": "f54572baaa7aad9e-5709eb83877e1ad1",
-    "claim": "safe",
-    "reason": "Data takes every octet at its end; it is handed the one that transcode gives.",
-    "writer": 11107
+    "writer": 11714
   },
   {
     "place": "Sources/IETF RFC 8259 Foundation Integration/IETF.RFC.8259.Value+foundation utf8.swift IETF.RFC.`8259`.Value.foundationContainer unrun",
@@ -141,423 +127,388 @@
   },
   {
     "place": "Sources/IETF RFC 8259 Foundation Integration/IETF.RFC.8259.Value+foundation utf8.swift foundationContainer index",
-    "digest": "138064b688390fdf-bac1cbad3de55f81",
+    "digest": "6d3b31315c46f500-82b85acbe845c981",
     "claim": "safe",
     "reason": "foundation(utf8:) calls foundationContainer(_:) only after isFoundationContainer(_:) found the same bytes balanced and at most 512 deep, so level is 0 to 511 at this line and open holds 512.",
-    "writer": 10868
+    "writer": 11714
   },
   {
     "place": "Sources/IETF RFC 8259 Foundation Integration/IETF.RFC.8259.Value+foundation utf8.swift foundationContainer index",
-    "digest": "56af8384e4807145-bac1cbad3de55f81",
+    "digest": "3b67ec558e2878fa-82b85acbe845c981",
     "claim": "safe",
     "reason": "foundation(utf8:) calls foundationContainer(_:) only after isFoundationContainer(_:) found the same bytes balanced, at most 512 deep and with commas only inside a container, so level is 1 to 512 at this line. The place is 0 to 511, and open holds 512.",
-    "writer": 10868
+    "writer": 11714
   },
   {
     "place": "Sources/IETF RFC 8259 Foundation Integration/IETF.RFC.8259.Value+foundation utf8.swift foundationContainer index",
-    "digest": "378e31e0631d0d21-bac1cbad3de55f81",
+    "digest": "bdc2f236d5b90711-82b85acbe845c981",
     "claim": "safe",
     "reason": "foundation(utf8:) calls foundationContainer(_:) only after isFoundationContainer(_:) found the same bytes balanced and at most 512 deep, so level is 0 to 511 at this line and open holds 512.",
-    "writer": 10868
+    "writer": 11714
   },
   {
     "place": "Sources/IETF RFC 8259 Foundation Integration/IETF.RFC.8259.Value+foundation utf8.swift foundationContainer index",
-    "digest": "102d0846fa306473-bac1cbad3de55f81",
+    "digest": "2f5eb85591c6176f-82b85acbe845c981",
     "claim": "safe",
     "reason": "open[level] holds the number of values at the opening bracket, and between the brackets values are only added, for each inner container takes away what it added. So start is at most values.count.",
-    "writer": 10868
+    "writer": 11714
   },
   {
     "place": "Sources/IETF RFC 8259 Foundation Integration/IETF.RFC.8259.Value+foundation utf8.swift foundationContainer index",
-    "digest": "dedf21dc2f4b3af0-bac1cbad3de55f81",
+    "digest": "e36cb6094f00f9fe-82b85acbe845c981",
     "claim": "safe",
     "reason": "foundation(utf8:) calls foundationContainer(_:) only after isFoundationContainer(_:) found the same bytes balanced and at most 512 deep, so level is 0 to 511 at this line and open holds 512.",
-    "writer": 10868
+    "writer": 11714
   },
   {
     "place": "Sources/IETF RFC 8259 Foundation Integration/IETF.RFC.8259.Value+foundation utf8.swift foundationContainer index",
-    "digest": "e70513f8e487e27c-bac1cbad3de55f81",
+    "digest": "50b60a20c6495a6a-82b85acbe845c981",
     "claim": "safe",
     "reason": "offset is below count, which is values.count less start, so the place is below values.count.",
-    "writer": 10868
+    "writer": 11714
   },
   {
     "place": "Sources/IETF RFC 8259 Foundation Integration/IETF.RFC.8259.Value+foundation utf8.swift foundationContainer index",
-    "digest": "e71439c16ee5ffeb-bac1cbad3de55f81",
+    "digest": "1a0a3a529a22e50b-82b85acbe845c981",
     "claim": "safe",
     "reason": "offset is below count, and first is names.count less count, not negative because isFoundationContainer(_:) found one name for each value.",
-    "writer": 10868
+    "writer": 11714
   },
   {
     "place": "Sources/IETF RFC 8259 Foundation Integration/IETF.RFC.8259.Value+foundation utf8.swift foundationContainer range",
-    "digest": "a7eba947a18010d3-bac1cbad3de55f81",
+    "digest": "66154ede3714bdcf-82b85acbe845c981",
     "claim": "safe",
     "reason": "open[level] holds the number of values at the opening bracket, and between the brackets values are only added, for each inner container takes away what it added. So count, values.count less start, is not negative.",
-    "writer": 10868
+    "writer": 11714
   },
   {
     "place": "Sources/IETF RFC 8259 Foundation Integration/IETF.RFC.8259.Value+foundation utf8.swift foundationContainer unseen",
-    "digest": "745538fbed4d2104-bac1cbad3de55f81",
+    "digest": "131fd12f7b5221f4-82b85acbe845c981",
     "claim": "safe",
     "reason": "open[level] holds the number of values at the opening bracket, and between the brackets values are only added, for each inner container takes away what it added. So start is at most values.count.",
-    "writer": 10868
+    "writer": 11714
   },
   {
     "place": "Sources/IETF RFC 8259 Foundation Integration/IETF.RFC.8259.Value+foundation utf8.swift foundationContainer unseen",
-    "digest": "42f8b343f533efbf-bac1cbad3de55f81",
+    "digest": "a23e4bfa1a5d7db2-82b85acbe845c981",
     "claim": "safe",
     "reason": "open[level] holds the number of values at the opening bracket, and between the brackets values are only added, for each inner container takes away what it added. So start is at most values.count.",
-    "writer": 10868
+    "writer": 11714
   },
   {
     "place": "Sources/IETF RFC 8259 Foundation Integration/IETF.RFC.8259.Value+foundation utf8.swift foundationContainer unseen",
-    "digest": "73d1f045d2ac7ec9-bac1cbad3de55f81",
+    "digest": "b0e136a93d00c31f-82b85acbe845c981",
     "claim": "safe",
     "reason": "isFoundationContainer(_:) found one name for each value of the object, so names holds at least count names and first is a place in it or its end.",
-    "writer": 10868
+    "writer": 11714
   },
   {
     "place": "Sources/IETF RFC 8259 Foundation Integration/IETF.RFC.8259.Value+foundation utf8.swift isFoundationContainer index",
-    "digest": "e828a28e417834f0-c72d8824ebf242d1",
+    "digest": "358161f1511d223d-bea1eec1b92547a2",
     "claim": "safe",
     "reason": "level counts the open containers as Pull.Tokens.next does, which throws at the one past the limit of 512 given to the stream: it is at most 511 where a container opens, and at least 1 at a closing bracket, for level > 0 is asked, and at a comma, for takesEnd is false at level 0. So the place is 0 to 7, and objects holds eight.",
-    "writer": 10868
+    "writer": 11714
   },
   {
     "place": "Sources/IETF RFC 8259 Foundation Integration/IETF.RFC.8259.Value+foundation utf8.swift isFoundationContainer index",
-    "digest": "ed95fcf99db5f5bb-c72d8824ebf242d1",
+    "digest": "3b132adc24ad6db7-bea1eec1b92547a2",
     "claim": "safe",
     "reason": "level counts the open containers as Pull.Tokens.next does, which throws at the one past the limit of 512 given to the stream: it is at most 511 where a container opens, and at least 1 at a closing bracket, for level > 0 is asked, and at a comma, for takesEnd is false at level 0. So the place is 0 to 7, and objects holds eight.",
-    "writer": 10868
+    "writer": 11714
   },
   {
     "place": "Sources/IETF RFC 8259 Foundation Integration/IETF.RFC.8259.Value+foundation utf8.swift isFoundationContainer index",
-    "digest": "d425130815299f74-c72d8824ebf242d1",
+    "digest": "44fc50343cef4de7-bea1eec1b92547a2",
     "claim": "safe",
     "reason": "level counts the open containers as Pull.Tokens.next does, which throws at the one past the limit of 512 given to the stream: it is at most 511 where a container opens, and at least 1 at a closing bracket, for level > 0 is asked, and at a comma, for takesEnd is false at level 0. So the place is 0 to 7, and objects holds eight.",
-    "writer": 10868
+    "writer": 11714
   },
   {
     "place": "Sources/IETF RFC 8259 Foundation Integration/IETF.RFC.8259.Value+foundation utf8.swift isFoundationContainer index",
-    "digest": "7c65de78ece90fa5-c72d8824ebf242d1",
+    "digest": "59e38da6d46b8cd7-bea1eec1b92547a2",
     "claim": "safe",
     "reason": "level counts the open containers as Pull.Tokens.next does, which throws at the one past the limit of 512 given to the stream: it is at most 511 where a container opens, and at least 1 at a closing bracket, for level > 0 is asked, and at a comma, for takesEnd is false at level 0. So the place is 0 to 7, and objects holds eight.",
-    "writer": 10868
-  },
-  {
-    "place": "Sources/IETF RFC 8259 Foundation Integration/IETF.RFC.8259.Value+foundation writing.swift data unseen",
-    "digest": "1b1a540b10c0ca3f-73244009d0e05f62",
-    "claim": "safe",
-    "reason": "It copies the octets it is handed, of any number: writing.octets.",
-    "writer": 10868
+    "writer": 11714
   },
   {
     "place": "Sources/IETF RFC 8259 Foundation Integration/IETF.RFC.8259.Value.Apple.swift closing index",
-    "digest": "c432a06b860de102-7131818aed9b6c52",
+    "digest": "d71bfc888aa0522f-cbc4795b4fdcb476",
     "claim": "safe",
     "reason": "while index < octets.count stands before it, and index only grows from quote &+ 1.",
-    "writer": 11107
+    "writer": 11714
   },
   {
     "place": "Sources/IETF RFC 8259 Foundation Integration/IETF.RFC.8259.Value.Apple.swift failure index",
-    "digest": "5e8917ccb0186d93-09031cf92871f31a",
+    "digest": "42498c9b0018d84b-dd65e5d23efc7cce",
     "claim": "safe",
     "reason": "offset is below min(end ?? index, octets.count), so below octets.count, and starts at 0.",
-    "writer": 11107
+    "writer": 11714
   },
   {
     "place": "Sources/IETF RFC 8259 Foundation Integration/IETF.RFC.8259.Value.Apple.swift failure range",
-    "digest": "4da82ae600848f16-09031cf92871f31a",
+    "digest": "1b99801b0008ddcb-dd65e5d23efc7cce",
     "claim": "safe",
     "reason": "index and end are positions in octets or 0, and octets.count is not negative, so the upper bound is not negative.",
-    "writer": 11107
+    "writer": 11714
   },
   {
     "place": "Sources/IETF RFC 8259 Foundation Integration/IETF.RFC.8259.Value.Apple.swift failure unseen",
-    "digest": "db08da8e19016a9b-8406db11294b6fab",
+    "digest": "a248828fff7f28d1-10ace87b71c73cd1",
     "claim": "safe",
     "reason": "It takes every domain, code and user info; it is handed the constants of Cocoa and a text and an index.",
-    "writer": 11107
+    "writer": 11714
   },
   {
     "place": "Sources/IETF RFC 8259 Foundation Integration/IETF.RFC.8259.Value.Apple.swift finished unseen",
-    "digest": "0905a826d0ee880b-8c064ea376bda6a2",
+    "digest": "dcf1ee9eca831ca5-942f9d10c73a16e0",
     "claim": "safe",
     "reason": "It takes no value and copies a container of this package.",
-    "writer": 11107
+    "writer": 11714
   },
   {
     "place": "Sources/IETF RFC 8259 Foundation Integration/IETF.RFC.8259.Value.Apple.swift finished unseen",
-    "digest": "440300b72dc94851-8c064ea376bda6a2",
+    "digest": "0c4fc843d2f0a017-942f9d10c73a16e0",
     "claim": "safe",
     "reason": "It takes no value and copies a container of this package.",
-    "writer": 11107
+    "writer": 11714
   },
   {
     "place": "Sources/IETF RFC 8259 Foundation Integration/IETF.RFC.8259.Value.Apple.swift hash index",
-    "digest": "4a9a756e3930893d-36f6bf2937da4d16",
+    "digest": "0fb15f73a9094ddc-af3d9bf4adab67aa",
     "claim": "safe",
     "reason": "while index < text.count stands before it, and index only grows from 0.",
-    "writer": 11107
+    "writer": 11714
   },
   {
     "place": "Sources/IETF RFC 8259 Foundation Integration/IETF.RFC.8259.Value.Apple.swift hexadecimal conversion",
-    "digest": "b5b1e82ee983f0b5-251b09a6475aacd9",
+    "digest": "8d34873b358f9b07-88f99c3f02d2326b",
     "claim": "safe",
     "reason": "bits is hexDigitValue, which is 0 to 15.",
-    "writer": 11107
+    "writer": 11714
   },
   {
     "place": "Sources/IETF RFC 8259 Foundation Integration/IETF.RFC.8259.Value.Apple.swift init unseen",
-    "digest": "67af118ea8249b38-0f0af1c55294a79b",
+    "digest": "956b0d7f9bc4438b-2cc8a634e3e7cca5",
     "claim": "safe",
     "reason": "It takes no value and makes an empty container.",
-    "writer": 11107
+    "writer": 11714
   },
   {
     "place": "Sources/IETF RFC 8259 Foundation Integration/IETF.RFC.8259.Value.Apple.swift init unseen",
-    "digest": "1b416f3781a664ca-0f0af1c55294a79b",
+    "digest": "296b66fe3b20845d-2cc8a634e3e7cca5",
     "claim": "safe",
     "reason": "It takes no value and makes an empty container.",
-    "writer": 11107
+    "writer": 11714
   },
   {
     "place": "Sources/IETF RFC 8259 Foundation Integration/IETF.RFC.8259.Value.Apple.swift leaf range",
-    "digest": "3ce454d59c4d4c7a-fb90d2db564797ef",
+    "digest": "7c8eeb6833bfe69f-e98b07d301a3c71d",
     "claim": "safe",
     "reason": "string() began at the quote before start and left position one past the closing quote, which stands at start or after it, so position &- 1 is at least start.",
-    "writer": 11107
+    "writer": 11714
   },
   {
     "place": "Sources/IETF RFC 8259 Foundation Integration/IETF.RFC.8259.Value.Apple.swift leaf unseen",
-    "digest": "0f41a1b70d28374f-fb90d2db564797ef",
+    "digest": "17c7b0a6558b33d2-e98b07d301a3c71d",
     "claim": "safe",
     "reason": "It takes every text; it is handed text.",
-    "writer": 11107
+    "writer": 11714
   },
   {
     "place": "Sources/IETF RFC 8259 Foundation Integration/IETF.RFC.8259.Value.Apple.swift name range",
-    "digest": "c231dd553f00e24f-fb90d2db564797ef",
+    "digest": "e20d8138f0f48026-e98b07d301a3c71d",
     "claim": "safe",
     "reason": "string() began at the quote before start and left position one past the closing quote, which stands at start or after it, so position &- 1 is at least start.",
-    "writer": 11107
+    "writer": 11714
   },
   {
     "place": "Sources/IETF RFC 8259 Foundation Integration/IETF.RFC.8259.Value.Apple.swift object precondition",
-    "digest": "e83199c9a303d3bc-eb66089ae0532e62",
+    "digest": "46c8fd23763d1188-1a9cacb4f5878480",
     "claim": "safe",
     "reason": "mark is a literal 0, 2, 3 or 4, set beside the encoding in this function. It is never negative, and dropFirst takes a count past the end.",
-    "writer": 11107
-  },
-  {
-    "place": "Sources/IETF RFC 8259 Foundation Integration/IETF.RFC.8259.Value.Apple.swift octet index",
-    "digest": "4ee1b20f724c97b0-208f8f565e3e94bf",
-    "claim": "safe",
-    "reason": "octets.indices.contains(index) is asked on the same line.",
-    "writer": 11107
+    "writer": 11714
   },
   {
     "place": "Sources/IETF RFC 8259 Foundation Integration/IETF.RFC.8259.Value.Apple.swift part index",
-    "digest": "97ce976bfde2c3a9-208f8f565e3e94bf",
+    "digest": "36113cdde4f08341-0b64420361064919",
     "claim": "safe",
     "reason": "Every caller hands over a start at or before its end: string() the last place it copied up to and the closing quote or the place it reads, literal(_:) position and what is left of octets, which it asks first, isRepeated(_:) a range between two quotes and number() its own first and last place. All are places in octets or its end.",
-    "writer": 11107
+    "writer": 11714
   },
   {
     "place": "Sources/IETF RFC 8259 Foundation Integration/IETF.RFC.8259.Value.Apple.swift part range",
-    "digest": "5569302786385cfa-208f8f565e3e94bf",
+    "digest": "be62faa32a141fad-0b64420361064919",
     "claim": "safe",
     "reason": "Every caller hands over a start at or before its end: string() the last place it copied up to and the closing quote or the place it reads, literal(_:) position and what is left of octets, which it asks first, isRepeated(_:) a range between two quotes and number() its own first and last place. All are places in octets or its end.",
-    "writer": 11107
+    "writer": 11714
   },
   {
     "place": "Sources/IETF RFC 8259 Foundation Integration/IETF.RFC.8259.Value.Apple.swift skip index",
-    "digest": "884c29cc80ef153e-8130e57069459bc4",
+    "digest": "4a1dcb557b58dd09-8ebb2fe798073430",
     "claim": "safe",
     "reason": "while position < octets.count stands before it, and position only grows from 0 or the length of the mark.",
-    "writer": 11107
+    "writer": 11714
   },
   {
     "place": "Sources/IETF RFC 8259 Foundation Integration/IETF.RFC.8259.Value.Apple.swift text index",
-    "digest": "6fff0d35bf7935cb-feae8717e2bd08d6",
+    "digest": "eb2e5d0e02b0c838-5b6a6dc6c792106a",
     "claim": "safe",
     "reason": "index is the sum of the octets the parser took, and an error of length 1 means that one more octet stands there.",
-    "writer": 11107
+    "writer": 11714
   },
   {
     "place": "Sources/IETF RFC 8259 Foundation Integration/IETF.RFC.8259.Value.Apple.swift text unseen",
-    "digest": "3859531978ff3dd0-feae8717e2bd08d6",
+    "digest": "5108bac728c59c27-5b6a6dc6c792106a",
     "claim": "safe",
     "reason": "The parser takes every sequence of octets and names an error or the end as a value; it is handed the iterator of octets.",
-    "writer": 11107
+    "writer": 11714
   },
   {
     "place": "Sources/IETF RFC 8259 Foundation Integration/IETF.RFC.8259.Value.Apple.swift whole unseen",
-    "digest": "cc199975d0437290-51f6feb52741adfe",
+    "digest": "047c618b847747ce-4277fa8edbf01ca0",
     "claim": "safe",
     "reason": "It takes every key; it is handed the name, an NSString.",
-    "writer": 11107
+    "writer": 11714
   },
   {
     "place": "Sources/IETF RFC 8259 Foundation Integration/IETF.RFC.8259.Value.Apple.swift whole unseen",
-    "digest": "451c4e95b6420a30-51f6feb52741adfe",
+    "digest": "02e5863ddb69f274-4277fa8edbf01ca0",
     "claim": "safe",
     "reason": "It takes every object and a key that can be copied; the key is the name, an NSString, and value is never nil.",
-    "writer": 11107
+    "writer": 11714
   },
   {
     "place": "Sources/IETF RFC 8259 Foundation Integration/IETF.RFC.8259.Value.Apple.swift whole unseen",
-    "digest": "58b2f33d524d6119-51f6feb52741adfe",
+    "digest": "fc685eb0cadd6477-4277fa8edbf01ca0",
     "claim": "safe",
     "reason": "The array is mutable and takes every object; value is never nil.",
-    "writer": 11107
+    "writer": 11714
   },
   {
     "place": "Sources/IETF RFC 8259 Foundation Integration/IETF.RFC.8259.Value.Reading.swift finished unseen",
-    "digest": "bcc6b39e223e6b8c-b972e2d5b5ad846a",
+    "digest": "3025989d936c6c3a-7f136b0f3b5b2ac6",
     "claim": "safe",
     "reason": "It takes every value of its type and copies no item; it is handed finished.",
-    "writer": 10868
+    "writer": 11714
   },
   {
     "place": "Sources/IETF RFC 8259 Foundation Integration/IETF.RFC.8259.Value.Reading.swift finished unseen",
-    "digest": "73ea95aa7bcf704f-b972e2d5b5ad846a",
+    "digest": "1950cdf67dbb19d7-7f136b0f3b5b2ac6",
     "claim": "safe",
     "reason": "It takes every value of its type and copies no item; it is handed finished.",
-    "writer": 10868
+    "writer": 11714
   },
   {
     "place": "Sources/IETF RFC 8259 Foundation Integration/IETF.RFC.8259.Value.Reading.swift finished unseen",
-    "digest": "3f8bc78969845ca3-b972e2d5b5ad846a",
+    "digest": "a9e06d0d5ff80b45-7f136b0f3b5b2ac6",
     "claim": "safe",
     "reason": "It takes every value of its type and copies no item; it is handed string.",
-    "writer": 10868
-  },
-  {
-    "place": "Sources/IETF RFC 8259 Foundation Integration/IETF.RFC.8259.Value.Reading.swift hexadecimal call",
-    "digest": "b9d19a0f709bcd68-2f8afcb79b80f293",
-    "claim": "safe",
-    "reason": "digits is a slice of an array that this function made and does not change, and the loop walks its own indices.",
-    "writer": 10868
+    "writer": 11714
   },
   {
     "place": "Sources/IETF RFC 8259 Foundation Integration/IETF.RFC.8259.Value.Reading.swift next index",
-    "digest": "a6e38da46c3dd8ae-79595598a22c0423",
+    "digest": "42b10c151d108be9-7a5ff057be64548d",
     "claim": "safe",
     "reason": "position < octets.count is asked before it, and position never goes below 0.",
-    "writer": 10868
+    "writer": 11714
   },
   {
     "place": "Sources/IETF RFC 8259 Foundation Integration/IETF.RFC.8259.Value.Reading.swift number index",
-    "digest": "eec176b425fb497c-8df36034d1bdc632",
+    "digest": "563d4840bdbd2f93-8d501505d3284ce6",
     "claim": "safe",
     "reason": "whole() calls it at an octet it has read at position, and in the loop while position < octets.count stands before it.",
-    "writer": 10868
+    "writer": 11714
   },
   {
     "place": "Sources/IETF RFC 8259 Foundation Integration/IETF.RFC.8259.Value.Reading.swift number index",
-    "digest": "cb5a3b906d0a4e78-0d1240d5d2f8a5ac",
+    "digest": "7d81295f5a252521-4f763ce1f12ff698",
     "claim": "safe",
     "reason": "The bound is a place that text.firstIndex(of:) found in the same text, or its end.",
-    "writer": 10868
+    "writer": 11714
   },
   {
     "place": "Sources/IETF RFC 8259 Foundation Integration/IETF.RFC.8259.Value.Reading.swift part index",
-    "digest": "e92383c0405ec558-c84cfef6f28cff36",
+    "digest": "e0f64a5a4a9d8058-b7ab687678672e88",
     "claim": "safe",
     "reason": "Every caller hands over its own start and a position that only grew since: string() and escape() the place they began and position, or one past the octet at position, hexadecimal() position and four more after it asked that four are left, and number() its first place and position. All are places in octets or its end.",
-    "writer": 10868
+    "writer": 11714
   },
   {
     "place": "Sources/IETF RFC 8259 Foundation Integration/IETF.RFC.8259.Value.Reading.swift part range",
-    "digest": "6ecc1390a297659d-c84cfef6f28cff36",
+    "digest": "cbb1de365155502e-b7ab687678672e88",
     "claim": "safe",
     "reason": "Every caller hands over its own start and a position that only grew since: string() and escape() the place they began and position, or one past the octet at position, hexadecimal() position and four more after it asked that four are left, and number() its first place and position. All are places in octets or its end.",
-    "writer": 10868
+    "writer": 11714
   },
   {
     "place": "Sources/IETF RFC 8259 Foundation Integration/IETF.RFC.8259.Value.Reading.swift read index",
-    "digest": "cf25122b718baed8-5be0f9e2d15de09f",
+    "digest": "83bfd5fa46254a42-7d606b2a923ca445",
     "claim": "safe",
     "reason": "position < octets.count is asked before it, and position never goes below 0.",
-    "writer": 10868
+    "writer": 11714
   },
   {
     "place": "Sources/IETF RFC 8259 Foundation Integration/IETF.RFC.8259.Value.Reading.swift string index",
-    "digest": "9088ae1b08d81e89-63a3807f311f88e2",
+    "digest": "2cfa5b62f4c2ef0c-c6c4575bd0acef54",
     "claim": "safe",
     "reason": "position < octets.count is asked before it, and position never goes below 0.",
-    "writer": 10868
-  },
-  {
-    "place": "Sources/IETF RFC 8259 Foundation Integration/IETF.RFC.8259.Value.Reading.swift text unseen",
-    "digest": "52ab1305934b9881-9a6a067798ce4d33",
-    "claim": "safe",
-    "reason": "It copies the octets it is handed, of any number: raw.",
-    "writer": 10868
+    "writer": 11714
   },
   {
     "place": "Sources/IETF RFC 8259 Foundation Integration/IETF.RFC.8259.Value.Reading.swift trailing index",
-    "digest": "9f5254253752ce95-7128efd48641d544",
+    "digest": "78bdd7a81ccbb170-f89251ff49bf2cbc",
     "claim": "safe",
     "reason": "position < octets.count is asked before it, and position never goes below 0.",
-    "writer": 10868
+    "writer": 11714
   },
   {
     "place": "Sources/IETF RFC 8259 Foundation Integration/IETF.RFC.8259.Value.Reading.swift whole index",
-    "digest": "20cd9ed6ef463f6c-d8dfa1222038d1e6",
+    "digest": "2b15f50698b98284-5845594d46378de4",
     "claim": "safe",
     "reason": "next() stands before each turn of the loop, alone or in name(), and returns only where position < octets.count, without moving past that place.",
-    "writer": 10868
+    "writer": 11714
   },
   {
     "place": "Sources/IETF RFC 8259 Foundation Integration/IETF.RFC.8259.Value.Writing.swift ordered unseen",
-    "digest": "8799f0cc63322a50-3a5e2639a3a363de",
+    "digest": "eccdbad354f41e72-a8e24a129966fe00",
     "claim": "safe",
     "reason": "It takes every two texts, these options and a locale; without a range it compares them whole.",
-    "writer": 10868
-  },
-  {
-    "place": "Sources/IETF RFC 8259 Foundation Integration/IETF.RFC.8259.Value.Writing.swift writeIndent unseen",
-    "digest": "e1be15a9c99fb9f7-6098f331de32f6d9",
-    "claim": "safe",
-    "reason": "indent starts at 0, and each indent -= 2 in close(_:) follows the indent += 2 of its open(_:), so it is never negative.",
-    "writer": 10868
+    "writer": 11714
   },
   {
     "place": "Sources/IETF RFC 8259/IETF.RFC.8259.Array.swift index arithmetic",
-    "digest": "9a956c628df34234-9eaa1f682f6d5978",
+    "digest": "a872ae073f34031f-84f1685131a746b0",
     "claim": "precondition",
     "reason": "Collection asks for index(after:), which can neither fail nor return nothing. The exit test in IETF.RFC.8259.Array Tests holds the one Int that has no successor.",
-    "writer": 10868
+    "writer": 11714
   },
   {
     "place": "Sources/IETF RFC 8259/IETF.RFC.8259.Array.swift index arithmetic",
-    "digest": "38f60f3c6a53225b-9eaa1f682f6d5978",
+    "digest": "995241a4965499c5-84f1685131a746b0",
     "claim": "precondition",
     "reason": "BidirectionalCollection asks for index(before:), which can neither fail nor return nothing. The exit test 'no position follows the largest or stands before the smallest Int' holds the one Int that has no predecessor.",
-    "writer": 10868
+    "writer": 11714
   },
   {
     "place": "Sources/IETF RFC 8259/IETF.RFC.8259.Array.swift replaceSubrange unseen",
-    "digest": "438d1d41315e8478-15c87a5d1cd57272",
+    "digest": "70a4461aa8706e1e-b3fc7c647b005e88",
     "claim": "precondition",
     "reason": "RangeReplaceableCollection asks for replaceSubrange(_:with:), which can neither fail nor return something. The exit test 'a position past the end stops the program' holds a range that ends one past the end.",
-    "writer": 10868
+    "writer": 11714
   },
   {
     "place": "Sources/IETF RFC 8259/IETF.RFC.8259.Array.swift subscript index",
-    "digest": "925fdc8e75d60986-9eaa1f682f6d5978",
+    "digest": "6b74e3387c211708-84f1685131a746b0",
     "claim": "precondition",
     "reason": "Collection asks for this subscript, which can neither fail nor return nothing. The exit test 'a position past the end stops the program' in IETF.RFC.8259.Array Tests holds the first position past the end.",
-    "writer": 10868
+    "writer": 11714
   },
   {
     "place": "Sources/IETF RFC 8259/IETF.RFC.8259.Array.swift subscript index",
-    "digest": "1f735836072b6b85-9eaa1f682f6d5978",
+    "digest": "95485e9f771959ef-84f1685131a746b0",
     "claim": "precondition",
     "reason": "Collection asks for this subscript, which can neither fail nor return nothing. The exit test 'a position past the end stops the program' in IETF.RFC.8259.Array Tests holds the first position past the end.",
-    "writer": 10868
+    "writer": 11714
   },
   {
     "place": "Sources/IETF RFC 8259/IETF.RFC.8259.Decode.swift IETF.RFC.`8259`.Decode.reserved result",
@@ -589,10 +540,10 @@
   },
   {
     "place": "Sources/IETF RFC 8259/IETF.RFC.8259.Encode.Encoder.swift appendIndent range",
-    "digest": "cea9fb15985bee66-0ca1e07907f76327",
+    "digest": "fae6c45bef9348c3-8c3e16bd8193604f",
     "claim": "safe",
     "reason": "depth starts at 0 in init(options:maxDepth:), and every depth -= 1 in encodeArray, encodeObject and encodeDeep follows its own depth += 1, so it is never negative.",
-    "writer": 10868
+    "writer": 11714
   },
   {
     "place": "Sources/IETF RFC 8259/IETF.RFC.8259.Encode.swift IETF.RFC.`8259`.Encode.encode unrun",
@@ -651,129 +602,101 @@
     "writer": 10036
   },
   {
-    "place": "Sources/IETF RFC 8259/IETF.RFC.8259.Number.Original.Inline.swift subscript precondition",
-    "digest": "e0e019c941773c94-3fde1fc89af6eea6",
-    "claim": "safe",
-    "reason": "byte(at:) is the one caller. It gets offset from the encoder, which walks original.indices, from string, which walks 0..<count, and from subscript(index:), which asks indices.contains(offset) first.",
-    "writer": 10868
-  },
-  {
-    "place": "Sources/IETF RFC 8259/IETF.RFC.8259.Number.Original.swift byte index",
-    "digest": "077e51fb085ec41f-c6adc6b0421f0274",
-    "claim": "safe",
-    "reason": "offset comes from the encoder, which walks original.indices, from string, which walks 0..<count, or from subscript(index:), which asks indices.contains(offset) first.",
-    "writer": 10868
-  },
-  {
     "place": "Sources/IETF RFC 8259/IETF.RFC.8259.Number.Original.swift string index",
-    "digest": "0a6295a90ec3fab2-befd1b0b3fe638b8",
+    "digest": "75668d3b24865313-4df34c4eb34bd7fa",
     "claim": "safe",
     "reason": "offset runs over 0..<count, and the buffer was asked for with a capacity of count.",
     "writer": 10868
   },
   {
     "place": "Sources/IETF RFC 8259/IETF.RFC.8259.Number.Original.swift string unseen",
-    "digest": "c78aa5ff936eb448-befd1b0b3fe638b8",
+    "digest": "9448f198dc146b0b-4df34c4eb34bd7fa",
     "claim": "safe",
     "reason": "The closure writes the count bytes from the start of the buffer, which holds at least count, and returns count.",
     "writer": 10868
   },
   {
     "place": "Sources/IETF RFC 8259/IETF.RFC.8259.Object.swift index arithmetic",
-    "digest": "3bdecc2d74ef1b2f-71644690f0d2e326",
+    "digest": "b2389c04bf7dc849-3f271cb387aecd46",
     "claim": "precondition",
     "reason": "Collection asks for index(after:), which can neither fail nor return nothing. The exit test in IETF.RFC.8259.Object Tests holds the one Int that has no successor.",
-    "writer": 10868
+    "writer": 11714
   },
   {
     "place": "Sources/IETF RFC 8259/IETF.RFC.8259.Object.swift subscript index",
-    "digest": "d810835a15af4fad-89ab279a2b565294",
+    "digest": "e5cb68994615fc4f-ae9bfd4b91eb65b4",
     "claim": "precondition",
     "reason": "Collection asks for this subscript, which can neither fail nor return nothing. The exit test 'a position past the end stops the program' in IETF.RFC.8259.Object Tests holds the first position past the end.",
-    "writer": 10868
+    "writer": 11714
   },
   {
     "place": "Sources/IETF RFC 8259/IETF.RFC.8259.Object.swift subscript index",
-    "digest": "265b7c49b8ce24c8-c481a80cc8146633",
+    "digest": "ab6f0ae9bb4a5bd5-682fe49ac0e3f593",
     "claim": "safe",
     "reason": "index comes from _storage.indices, taken after the last insertion, and in reversed order: each removal is at or after the positions still to come, so they stay in the array.",
-    "writer": 10868
-  },
-  {
-    "place": "Sources/IETF RFC 8259/IETF.RFC.8259.Object.swift subscript index",
-    "digest": "bea2d9c8103fa8f6-c481a80cc8146633",
-    "claim": "safe",
-    "reason": "index comes from _storage.indices, taken after the last insertion, and in reversed order: each removal is at or after the positions still to come, so they stay in the array.",
-    "writer": 10868
-  },
-  {
-    "place": "Sources/IETF RFC 8259/IETF.RFC.8259.Value.swift subscript call",
-    "digest": "23d9c3ba4043e016-8ef24465ff438b37",
-    "claim": "safe",
-    "reason": "The guard before it asks array.indices.contains(index).",
-    "writer": 10868
+    "writer": 11714
   },
   {
     "place": "Sources/IETF RFC 8259/IETF.RFC.8259.swift quoted precondition",
-    "digest": "dd33fceb15acecf3-7da9aa05c86dd05c",
+    "digest": "a06fbf39d625f9ef-2805f286dc14ec61",
     "claim": "safe",
     "reason": "hex is one byte below 0x20 in base 16, as case 0x00...0x1F gives it, so it has one or two digits.",
-    "writer": 10868
+    "writer": 11714
   },
   {
     "place": "Sources/IETF RFC 8259/Lexer.Pull.Stream where Tokens == IETF.RFC.8259.Pull.Tokens.swift _checkUTF8 conversion",
-    "digest": "79ceda6d78355fe8-078c2c84bf3aee1e",
+    "digest": "6ac5f3444c118761-af848017f6239a1e",
     "claim": "safe",
     "reason": "wrong is the lower bound of the byte offsets of a validation error, which count from the start of content, so it is never negative.",
-    "writer": 10868
+    "writer": 11714
   },
   {
     "place": "Sources/IETF RFC 8259/Lexer.Pull.Stream where Tokens == IETF.RFC.8259.Pull.Tokens.swift _checkUTF8 index",
-    "digest": "2002b931e15f73db-078c2c84bf3aee1e",
+    "digest": "04d63eae23cdd16a-af848017f6239a1e",
     "claim": "safe",
     "reason": "wrong is the lower bound of the byte offsets of the first octets of content that are no UTF-8, so it is the place of an octet of content.",
-    "writer": 10868
+    "writer": 11714
   },
   {
     "place": "Sources/IETF RFC 8259/Lexer.Pull.Stream where Tokens == IETF.RFC.8259.Pull.Tokens.swift _checkUTF8 unseen",
-    "digest": "bbd996a22cc2225a-078c2c84bf3aee1e",
+    "digest": "9517969e57cf0107-af848017f6239a1e",
     "claim": "safe",
     "reason": "Byte is a frozen struct of one UInt8 and has its size, stride and alignment, so every buffer of bytes can be read as one of UInt8. The closure returns an Int and keeps nothing of the buffer.",
-    "writer": 10868
+    "writer": 11714
   },
   {
     "place": "Sources/IETF RFC 8259/Lexer.Pull.Stream where Tokens == IETF.RFC.8259.Pull.Tokens.swift _lexInteger index",
-    "digest": "08382960a951ba23-7e78dab633512b66",
+    "digest": "e693d76d7111df33-5d5fc579bea50e38",
     "claim": "safe",
     "reason": "index runs over text.indices without its first one, so it is a place in text.",
-    "writer": 10868
+    "writer": 11714
   },
   {
     "place": "Sources/IETF RFC 8259/Lexer.Pull.Stream where Tokens == IETF.RFC.8259.Pull.Tokens.swift _lexString precondition",
-    "digest": "145f1aabe2483346-fd2641a8491aef41",
+    "digest": "4625ee34611c9599-bd89f3e1a4851f81",
     "claim": "safe",
     "reason": "source is the storage of scratch and target the new storage of the string being made, so they cannot overlap, and both hold count bytes.",
-    "writer": 10868
+    "writer": 11714
   },
   {
     "place": "Sources/IETF RFC 8259/Lexer.Pull.Stream where Tokens == IETF.RFC.8259.Pull.Tokens.swift _lexString unseen",
-    "digest": "2c07175f8e0003d3-fd2641a8491aef41",
+    "digest": "3828444c7b87b4d7-bd89f3e1a4851f81",
     "claim": "safe",
     "reason": "The closure writes the count bytes from the start of the buffer, which holds at least count, and returns count.",
-    "writer": 10868
+    "writer": 11714
   },
   {
     "place": "Sources/IETF RFC 8259/Lexer.Pull.Stream where Tokens == IETF.RFC.8259.Pull.Tokens.swift _lexText unseen",
-    "digest": "1410cd9a1619fade-2d7a74f6cac57c28",
+    "digest": "b58d9fe2c9be5b2d-c1868a60e50281c4",
     "claim": "safe",
     "reason": "Byte is a frozen struct of one UInt8 and has its size, stride and alignment, so every buffer of bytes can be read as one of UInt8. The closure keeps nothing of it.",
-    "writer": 10868
+    "writer": 11714
   },
   {
     "place": "Sources/IETF RFC 8259/Lexer.Pull.Stream where Tokens == IETF.RFC.8259.Pull.Tokens.swift _position precondition",
-    "digest": "4901b3c36f9960cf-1c414a738339af94",
+    "digest": "4901b3c36f9960cf-1d8b401cffe08b5c",
     "claim": "safe",
     "reason": "scanner.location(at:) is nil only past the end of the bytes. Every caller hands over the position of the same scanner, now or earlier, or in _checkUTF8 the place of an octet inside the text that was read, and a scanner never stands past its end.",
-    "writer": 10868
+    "writer": 11714
   }
 ]
