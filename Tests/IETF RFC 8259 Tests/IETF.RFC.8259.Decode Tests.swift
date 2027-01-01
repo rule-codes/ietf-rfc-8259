@@ -20,7 +20,7 @@ extension `IETF.RFC.8259.Decode Tests` {
 
 extension `IETF.RFC.8259.Decode Tests`.Test.Unit {
 
-    @Test
+    @Test(.tags(.`section 1`, .`section 3`, .`rule value`, .`section 4`, .`section 5`, .`rule array`))
     func `a value reads with its members in order and its numbers' text`() throws {
         let value = try `IETF.RFC.8259.Decode Tests`.parse(#" {"b": [1.50, true, null], "a": "x\n", "b": 2} "#)
         let object = try #require(value.object)
@@ -33,7 +33,7 @@ extension `IETF.RFC.8259.Decode Tests`.Test.Unit {
 
 extension `IETF.RFC.8259.Decode Tests`.Test.`Edge Case` {
 
-    @Test
+    @Test(.tags(.`section 2`))
     func `anything after the value is refused`() {
         #expect {
             try `IETF.RFC.8259.Decode Tests`.parse("1 2")
@@ -49,7 +49,7 @@ extension `IETF.RFC.8259.Decode Tests`.Test.`Edge Case` {
         #expect(try !IETF.RFC.`8259`.Decode.members([Byte](utf8: "[1]").span) { _, _ in })
     }
 
-    @Test
+    @Test(.tags(.`section 2`))
     func `empty input is an unexpected end`() {
         #expect {
             try `IETF.RFC.8259.Decode Tests`.parse("  ")
@@ -62,7 +62,7 @@ extension `IETF.RFC.8259.Decode Tests`.Test.`Edge Case` {
 
 extension `IETF.RFC.8259.Decode Tests`.Test.`Edge Case` {
 
-    @Test
+    @Test(.tags(.`section 9`))
     func `nesting deeper than 512 is refused`() throws {
         _ = try `IETF.RFC.8259.Decode Tests`.parse(String(repeating: "[", count: 512) + String(repeating: "]", count: 512))
         #expect {
@@ -76,7 +76,7 @@ extension `IETF.RFC.8259.Decode Tests`.Test.`Edge Case` {
 
 extension `IETF.RFC.8259.Decode Tests`.Test.`Edge Case` {
 
-    @Test(arguments: [1, 513] as [Int])
+    @Test(.tags(.`section 9`), arguments: [1, 513] as [Int])
     func `a limit of one's own refuses one level past it`(levels: Int) throws {
         let limit = Cardinal(UInt(levels))
         let at = [Byte](utf8: String(repeating: "[", count: levels) + String(repeating: "]", count: levels))
@@ -120,7 +120,7 @@ extension `IETF.RFC.8259.Decode Tests`.Test.`Edge Case` {
 
 extension `IETF.RFC.8259.Decode Tests`.Test.Unit {
 
-    @Test
+    @Test(.tags(.`rule object`))
     func `members are those of the parsed object, in order`() throws {
         let text = #" {"b": [1, {"c": [[2], {}]}, []], "a": {}, "b": {"d": null}} "#
         var members: [(key: String, value: IETF.RFC.`8259`.Value)] = []
@@ -134,7 +134,7 @@ extension `IETF.RFC.8259.Decode Tests`.Test.Unit {
 
 extension `IETF.RFC.8259.Decode Tests`.Test.`Edge Case` {
 
-    @Test(.hang, arguments: ["", "[1]", "1 2", "{", "{}}", "{1:2}", #"{"a"}"#, #"{"a":1,}"#, #"{"a":1 "b":2}"#])
+    @Test(.hang, .tags(.`rule object`), arguments: ["", "[1]", "1 2", "{", "{}}", "{1:2}", #"{"a"}"#, #"{"a":1,}"#, #"{"a":1 "b":2}"#])
     func `members refuses what parsing refuses`(_ text: String) {
         func failure(_ read: () throws(IETF.RFC.`8259`.Error) -> Void) -> String? {
             do throws(IETF.RFC.`8259`.Error) {

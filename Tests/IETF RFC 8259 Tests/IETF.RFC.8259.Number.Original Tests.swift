@@ -26,7 +26,10 @@ extension `IETF.RFC.8259.Number.Original Tests`.Test {
 
 extension `IETF.RFC.8259.Number.Original Tests`.Test {
 
-    @Test(arguments: ["abc", "", "-", "+1", "01", "1.", ".5", "1e", "1e+", "nan", "inf", "-inf", "Infinity", " 1", "1 ", "1,2"])
+    @Test(
+        .tags(.`section 6`, .`rule number`, .`rule int`, .`rule zero`, .`rule digit1-9`, .`rule minus`, .`rule frac`, .`rule decimal-point`, .`rule exp`, .`rule e`, .`rule plus`),
+        arguments: ["abc", "", "-", "+1", "01", "1.", ".5", "1e", "1e+", "nan", "inf", "-inf", "Infinity", " 1", "1 ", "1,2"]
+    )
     func `text outside the number grammar of section 6 is no number`(_ text: String) {
         #expect(IETF.RFC.`8259`.Number.Original(utf8: text) == nil)
         let bytes = [Byte](utf8: text)

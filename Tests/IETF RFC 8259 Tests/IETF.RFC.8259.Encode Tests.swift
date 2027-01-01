@@ -43,7 +43,7 @@ extension `IETF.RFC.8259.Encode Tests`.Test.Unit {
 
 extension `IETF.RFC.8259.Encode Tests`.Test.`Edge Case` {
 
-    @Test
+    @Test(.tags(.`section 7`, .`rule string`, .`rule char`, .`rule escape`))
     func `strings escape quotes, backslashes and controls but not slashes or non-ASCII`() {
         let value: IETF.RFC.`8259`.Value = .string("\"\\/\n\u{1}é</")
         #expect(`IETF.RFC.8259.Encode Tests`.text(value) == #""\"\\/\n\u0001é</""#)
@@ -61,7 +61,7 @@ extension `IETF.RFC.8259.Encode Tests`.Test.`Edge Case` {
 
 extension `IETF.RFC.8259.Encode Tests`.Test.Unit {
 
-    @Test
+    @Test(.tags(.`section 3`, .`rule value`, .`rule false`, .`rule null`, .`rule true`))
     func `each literal is written as itself`() {
         #expect(IETF.RFC.`8259`.Encode.encode([nil, true, false]) == [UInt8]("[null,true,false]".utf8))
         #expect(IETF.RFC.`8259`.Encode.encode(false) == [UInt8]("false".utf8))
@@ -112,7 +112,7 @@ extension `IETF.RFC.8259.Encode Tests`.Test.`Edge Case` {
         #expect(error?.description == "JSON encoding exceeded maximum depth of 1")
     }
 
-    @Test(arguments: [2, 513] as [Int])
+    @Test(.tags(.`section 10`), arguments: [2, 513] as [Int])
     func `the encoder writes as many levels as its limit and refuses one more`(limit: Int) throws {
         let levels = try Cardinal(limit)
         var encoder = IETF.RFC.`8259`.Encode.Encoder(options: .init(), maxDepth: levels)
@@ -161,7 +161,7 @@ extension `IETF.RFC.8259.Encode Tests`.Test.`Edge Case` {
         #expect(written.contains("{\n\(indent)  \"a\": [\n\(indent)    1,\n\(indent)    {}\n\(indent)  ],\n\(indent)  \"b\": []\n\(indent)}"))
     }
 
-    @Test(arguments: ["--", "x", " - ", "\u{B}", "\u{A0}"])
+    @Test(.tags(.`section 10`), arguments: ["--", "x", " - ", "\u{B}", "\u{A0}"])
     func `an indent holds only the whitespace of section 2`(_ text: String) {
         #expect(IETF.RFC.`8259`.Encode.Options.Indent(text) == nil)
     }
@@ -173,7 +173,7 @@ extension `IETF.RFC.8259.Encode Tests`.Test.`Edge Case` {
         #expect(IETF.RFC.`8259`.Encode.Options.Indent(" \t\r\n") != nil)
     }
 
-    @Test
+    @Test(.tags(.`rule false`, .`rule null`, .`rule true`, .`section 7`, .`rule string`, .`rule char`, .`rule escape`, .`section 8.1`, .`section 10`))
     func `whatever the options, what is written is read back as the same value`() throws {
         let every = String(String.UnicodeScalarView((0..<0x100 as Range<UInt32>).compactMap(Unicode.Scalar.init)))
         let value: IETF.RFC.`8259`.Value = [

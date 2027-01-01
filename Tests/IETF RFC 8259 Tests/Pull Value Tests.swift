@@ -50,7 +50,10 @@ extension IETF.RFC.`8259`.Pull.Tokens.Test.Unit {
         #expect(throws: IETF.RFC.`8259`.Error.self) { try string(text).get() }
     }
 
-    @Test(arguments: [("0", Int64(0)), ("-0", 0), ("123", 123), ("-9223372036854775808", .min), ("9223372036854775807", .max)])
+    @Test(
+        .tags(.`rule number`, .`rule int`, .`rule zero`, .`rule digit1-9`, .`rule minus`),
+        arguments: [("0", Int64(0)), ("-0", 0), ("123", 123), ("-9223372036854775808", .min), ("9223372036854775807", .max)]
+    )
     func `an integer keeps its value and its text`(_ text: String, _ expected: Int64) throws {
         let number = try number(text).get()
         #expect(number.int64 == expected)
@@ -126,7 +129,10 @@ extension IETF.RFC.`8259`.Pull.Tokens.Test.Unit {
         #expect(large.double == 18_446_744_073_709_551_616.0)
     }
 
-    @Test(arguments: [("1.5", 1.5), ("-3.25e-7", -3.25e-7), ("1E+2", 100.0), ("123456789012345678901234567890.5", 1.2345678901234568e29)])
+    @Test(
+        .tags(.`rule frac`, .`rule decimal-point`, .`rule exp`, .`rule e`, .`rule plus`),
+        arguments: [("1.5", 1.5), ("-3.25e-7", -3.25e-7), ("1E+2", 100.0), ("123456789012345678901234567890.5", 1.2345678901234568e29)]
+    )
     func `a number with a fraction or an exponent is a double and keeps its text`(_ text: String, _ expected: Double) throws {
         let number = try number(text).get()
         #expect(number.isFloatingPoint)

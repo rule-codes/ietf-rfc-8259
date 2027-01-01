@@ -16,7 +16,7 @@ extension `IETF.RFC.8259.Object.Name Tests` {
 
 extension `IETF.RFC.8259.Object.Name Tests`.Test {
 
-    @Test
+    @Test(.tags(.`section 8.3`))
     func `an escaped and an unescaped spelling of one text are one name`() throws {
         let value = try `IETF.RFC.8259.Object.Name Tests`.parse(#"["a\\b", "a\u005Cb"]"#)
         let strings = try #require(value.array).compactMap(\.string)
@@ -24,7 +24,7 @@ extension `IETF.RFC.8259.Object.Name Tests`.Test {
         #expect(IETF.RFC.`8259`.Object.Name(strings[0]) == IETF.RFC.`8259`.Object.Name(strings[1]))
     }
 
-    @Test
+    @Test(.tags(.`section 8.3`))
     func `canonically equivalent texts of other code units differ`() throws {
         let object = try #require(try `IETF.RFC.8259.Object.Name Tests`.parse(#"{"e\u0301": 1, "\u00e9": 2}"#).object)
         #expect(object["\u{e9}"] == 2)
@@ -46,7 +46,7 @@ extension `IETF.RFC.8259.Object.Name Tests`.Test {
         #expect(object.values == [1])
     }
 
-    @Test
+    @Test(.tags(.`section 4`))
     func `repeated names are given once each, and reading keeps every pair`() throws {
         let object = try #require(try `IETF.RFC.8259.Object.Name Tests`.parse(#"{"b":1,"a":2,"b":3,"b":4,"c":5,"a":6}"#).object)
         #expect(object.count == 6)

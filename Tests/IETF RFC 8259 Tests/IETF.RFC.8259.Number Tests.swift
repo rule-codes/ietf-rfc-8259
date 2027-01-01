@@ -60,7 +60,7 @@ extension `IETF.RFC.8259.Number Tests`.Test {
         #expect(number.int == 0)
     }
 
-    @Test(arguments: [Double.nan, .infinity, -.infinity])
+    @Test(.tags(.`section 6`, .`section 10`), arguments: [Double.nan, .infinity, -.infinity])
     func `a Double that is not finite is no number`(_ value: Double) {
         #expect(IETF.RFC.`8259`.Number(value) == nil)
         #expect(IETF.RFC.`8259`.Value(floatLiteral: value) == .null)
@@ -76,7 +76,7 @@ extension `IETF.RFC.8259.Number Tests`.Test {
         #expect(IETF.RFC.`8259`.Number(Int128.min).description == "-170141183460469231731687303715884105728")
     }
 
-    @Test
+    @Test(.tags(.`section 6`, .`rule number`, .`rule int`, .`rule zero`, .`rule digit1-9`, .`rule minus`, .`rule frac`, .`rule decimal-point`, .`rule exp`, .`rule e`, .`rule plus`))
     func `a number made from text is the number a reader makes`() throws {
         for text in ["0", "-0", "7", "18446744073709551615", "99999999999999999999", "1.5", "1e3"] {
             let original = try #require(IETF.RFC.`8259`.Number.Original(utf8: text))

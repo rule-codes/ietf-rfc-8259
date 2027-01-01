@@ -38,6 +38,7 @@ extension `RFC 8259 UTF-8 Tests` {
 extension `RFC 8259 UTF-8 Tests`.Test {
 
     @Test(
+        .tags(.`section 8.1`),
         arguments: [
             ([0x22, 0xFF, 0x22], 1, 0xFF),
             ([0x22, 0xC0, 0xAF, 0x22], 1, 0xC0),
@@ -76,7 +77,7 @@ extension `RFC 8259 UTF-8 Tests`.Test {
         #expect(refused?.offset == 1)
     }
 
-    @Test(arguments: ["\u{e9}", "\u{20ac}", "\u{1D11E}", "a\u{e9}b\u{20ac}"])
+    @Test(.tags(.`rule quotation-mark`, .`rule unescaped`, .`section 8.1`), arguments: ["\u{e9}", "\u{20ac}", "\u{1D11E}", "a\u{e9}b\u{20ac}"])
     func `UTF-8 of every length reads as written`(_ text: String) throws {
         for written in ["\"\(text)\"", "\"\\/\(text)\""] {
             let read = try IETF.RFC.`8259`.Decode.parse([Byte](utf8: written)).string

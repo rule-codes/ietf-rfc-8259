@@ -56,7 +56,7 @@ extension `IETF.RFC.8259 Tests`.Test.Unit {
         #expect(keys == ["a", "b", "c"])
     }
 
-    @Test
+    @Test(.tags(.`section 5`, .`rule array`))
     func `Array preserves element order`() {
         let elements: [IETF.RFC.`8259`.Value] = [.bool(true), .bool(false), .null]
         let array = IETF.RFC.`8259`.Array(elements)

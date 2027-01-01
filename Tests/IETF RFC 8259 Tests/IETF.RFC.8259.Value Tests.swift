@@ -10,7 +10,7 @@ extension `IETF.RFC.8259.Value Tests` {
 
 extension `IETF.RFC.8259.Value Tests`.Test {
 
-    @Test
+    @Test(.tags(.`section 1`))
     func `a value is read only as what it is`() {
         let value: IETF.RFC.`8259`.Value = ["on": true, "name": "x", "none": nil, "list": [1.5]]
         #expect(value["on"]?.bool == true)

@@ -71,7 +71,7 @@ extension IETF.RFC.`8259`.Pull.Tokens.Test.`Edge Case` {
         #expect(!accepts(text), "\(text)")
     }
 
-    @Test(arguments: ["0", "-0", "1.5", "1e10", "1E+2", "-3.25e-7", "123"])
+    @Test(.tags(.`rule frac`, .`rule decimal-point`, .`rule exp`, .`rule e`, .`rule plus`), arguments: ["0", "-0", "1.5", "1e10", "1E+2", "-3.25e-7", "123"])
     func `valid numbers are consumed`(_ text: String) {
         #expect(accepts(text), "\(text)")
     }
@@ -81,7 +81,7 @@ extension IETF.RFC.`8259`.Pull.Tokens.Test.`Edge Case` {
         #expect(!accepts(text), "\(text)")
     }
 
-    @Test(arguments: ["tru", "nul", "fals", "True", "NULL"])
+    @Test(.tags(.`rule false`, .`rule null`, .`rule true`), arguments: ["tru", "nul", "fals", "True", "NULL"])
     func `partial or mis-cased literals are rejected`(_ text: String) {
         #expect(!accepts(text), "\(text)")
     }
@@ -92,7 +92,7 @@ extension IETF.RFC.`8259`.Pull.Tokens.Test.`Edge Case` {
         if case .failure(let error) = tokens("[[]]", limit: 2) { Issue.record("depth 2 rejected: \(error)") }
     }
 
-    @Test
+    @Test(.tags(.`rule begin-array`, .`rule begin-object`, .`rule end-array`, .`rule end-object`, .`rule name-separator`, .`rule value-separator`))
     func `structural tokens come out in order`() throws {
         let kinds = try tokens(#"{"a": [1, true, null]}"#).get()
         #expect(kinds == ["'{'", "string", "':'", "'['", "number", "','", "'true'", "','", "'null'", "']'", "'}'"])
