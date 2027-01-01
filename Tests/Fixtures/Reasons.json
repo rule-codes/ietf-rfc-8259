@@ -1,33 +1,5 @@
 [
   {
-    "place": "Sources/IETF RFC 8259 Foundation Integration/IETF.RFC.8259.Number.Parsed+Foundation.swift foundation unseen",
-    "digest": "573547024d533276-75aaded21ef169e0",
-    "claim": "safe",
-    "reason": "This initializer of NSNumber takes every value of its type. It is handed value.",
-    "writer": 11714
-  },
-  {
-    "place": "Sources/IETF RFC 8259 Foundation Integration/IETF.RFC.8259.Number.Parsed+Foundation.swift foundation unseen",
-    "digest": "a246703aee112098-75aaded21ef169e0",
-    "claim": "safe",
-    "reason": "This initializer of NSNumber takes every value of its type. It is handed value.",
-    "writer": 11714
-  },
-  {
-    "place": "Sources/IETF RFC 8259 Foundation Integration/IETF.RFC.8259.Number.Parsed+Foundation.swift foundation unseen",
-    "digest": "978b45be83ff1ba0-75aaded21ef169e0",
-    "claim": "safe",
-    "reason": "This initializer of NSNumber takes every value of its type. It is handed value.",
-    "writer": 11714
-  },
-  {
-    "place": "Sources/IETF RFC 8259 Foundation Integration/IETF.RFC.8259.Value+foundation objects.swift foundation unseen",
-    "digest": "540e6299f8c94fe7-9b4214a377c5b959",
-    "claim": "safe",
-    "reason": "This initializer of NSNumber takes every value of its type. It is handed bool.",
-    "writer": 11714
-  },
-  {
     "place": "Sources/IETF RFC 8259 Foundation Integration/IETF.RFC.8259.Value+foundation objects.swift foundation unseen",
     "digest": "9d6d1e19690dec84-1b53a6f05b6846c9",
     "claim": "safe",
@@ -39,13 +11,6 @@
     "digest": "09deec8a0f3a2f8f-1b53a6f05b6846c9",
     "claim": "safe",
     "reason": "It takes every Decimal; it is handed one that is finite.",
-    "writer": 11714
-  },
-  {
-    "place": "Sources/IETF RFC 8259 Foundation Integration/IETF.RFC.8259.Value+foundation objects.swift foundationNull unseen",
-    "digest": "3e566c4b7a0856ec-676be56e78ce26c7",
-    "claim": "safe",
-    "reason": "It takes no value and gives the one null of Foundation.",
     "writer": 11714
   },
   {
@@ -284,20 +249,6 @@
     "digest": "8d34873b358f9b07-88f99c3f02d2326b",
     "claim": "safe",
     "reason": "bits is hexDigitValue, which is 0 to 15.",
-    "writer": 11714
-  },
-  {
-    "place": "Sources/IETF RFC 8259 Foundation Integration/IETF.RFC.8259.Value.Apple.swift init unseen",
-    "digest": "956b0d7f9bc4438b-2cc8a634e3e7cca5",
-    "claim": "safe",
-    "reason": "It takes no value and makes an empty container.",
-    "writer": 11714
-  },
-  {
-    "place": "Sources/IETF RFC 8259 Foundation Integration/IETF.RFC.8259.Value.Apple.swift init unseen",
-    "digest": "296b66fe3b20845d-2cc8a634e3e7cca5",
-    "claim": "safe",
-    "reason": "It takes no value and makes an empty container.",
     "writer": 11714
   },
   {
