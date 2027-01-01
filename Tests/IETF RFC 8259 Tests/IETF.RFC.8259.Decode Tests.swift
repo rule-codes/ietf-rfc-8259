@@ -1,4 +1,5 @@
 import IETF_RFC_8259
+import Standard_Library_Extensions_Test_Support
 import Testing
 
 enum `IETF.RFC.8259.Decode Tests` {}
@@ -133,7 +134,7 @@ extension `IETF.RFC.8259.Decode Tests`.Test.Unit {
 
 extension `IETF.RFC.8259.Decode Tests`.Test.`Edge Case` {
 
-    @Test(.timeLimit(.minutes(1)), arguments: ["", "[1]", "1 2", "{", "{}}", "{1:2}", #"{"a"}"#, #"{"a":1,}"#, #"{"a":1 "b":2}"#])
+    @Test(.hang, arguments: ["", "[1]", "1 2", "{", "{}}", "{1:2}", #"{"a"}"#, #"{"a":1,}"#, #"{"a":1 "b":2}"#])
     func `members refuses what parsing refuses`(_ text: String) {
         func failure(_ read: () throws(IETF.RFC.`8259`.Error) -> Void) -> String? {
             do throws(IETF.RFC.`8259`.Error) {

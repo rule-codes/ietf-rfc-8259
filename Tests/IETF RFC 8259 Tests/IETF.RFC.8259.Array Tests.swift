@@ -1,4 +1,5 @@
 import IETF_RFC_8259
+import Standard_Library_Extensions_Test_Support
 import Testing
 
 enum `IETF.RFC.8259.Array Tests` {}
@@ -29,7 +30,7 @@ extension `IETF.RFC.8259.Array Tests`.Test {
     }
 
     #if os(macOS) || os(Linux) || os(Windows)
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `a position past the end stops the program`() async {
             await #expect(processExitsWith: .failure) {
                 let array: IETF.RFC.`8259`.Array = [1, 2]
@@ -47,7 +48,7 @@ extension `IETF.RFC.8259.Array Tests`.Test {
     #endif
 
     #if os(macOS) || os(Linux) || os(Windows)
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `no position follows the largest or stands before the smallest Int`() async {
             await #expect(processExitsWith: .failure) {
                 let array: IETF.RFC.`8259`.Array = []

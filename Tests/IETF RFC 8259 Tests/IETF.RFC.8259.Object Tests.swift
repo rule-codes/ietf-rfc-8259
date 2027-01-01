@@ -1,4 +1,5 @@
 import IETF_RFC_8259
+import Standard_Library_Extensions_Test_Support
 import Testing
 
 enum `IETF.RFC.8259.Object Tests` {}
@@ -22,7 +23,7 @@ extension `IETF.RFC.8259.Object Tests`.Test {
     }
 
     #if os(macOS) || os(Linux) || os(Windows)
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `a position past the end stops the program`() async {
             await #expect(processExitsWith: .failure) {
                 let object: IETF.RFC.`8259`.Object = ["a": 1]

@@ -58,6 +58,7 @@ let package = Package(
         .package(url: "https://github.com/rule-codes/bit", branch: "main", traits: ["Vector"]),
         .package(url: "https://github.com/rule-codes/yaml", branch: "main"),
         .package(url: "https://github.com/rule-codes/product", branch: "main", traits: ["Macro"]),
+        .package(url: "https://github.com/rule-codes/standard-library-extensions", branch: "main"),
     ],
     targets: [
         .target(
@@ -119,6 +120,7 @@ let package = Package(
                 .product(name: "Byte", package: "byte"),
                 .product(name: "Lexer", package: "lexer"),
                 .product(name: "Ordinal", package: "ordinal"),
+                .product(name: "Standard Library Extensions Test Support", package: "standard-library-extensions"),
             ]
         ),
     ],
