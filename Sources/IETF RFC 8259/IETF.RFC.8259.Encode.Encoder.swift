@@ -124,6 +124,10 @@ extension IETF.RFC.`8259`.Encode.Encoder {
         var mark = unsafe cursor
 
         while unsafe cursor < end {
+            if !options.escapeNonASCII {
+                unsafe cursor += _plainCount(from: cursor, to: end, escapeSlashes: escapeSlashes)
+                guard unsafe cursor < end else { break }
+            }
             switch unsafe cursor.pointee.bitPattern {
             case 0x22:
                 unsafe _appendSafe(from: mark, to: cursor, into: &buffer)
@@ -197,6 +201,34 @@ extension IETF.RFC.`8259`.Encode.Encoder {
         }
 
         unsafe _appendSafe(from: mark, to: cursor, into: &buffer)
+    }
+
+    @unsafe
+    @inlinable
+    func _plainCount(from start: UnsafePointer<Byte>, to end: UnsafePointer<Byte>, escapeSlashes: Bool) -> Int {
+        let ones: UInt64 = 0x0101_0101_0101_0101
+        var cursor = unsafe start
+        while unsafe end - cursor >= 8 {
+            let word = unsafe UInt64(littleEndian: UnsafeRawPointer(cursor).loadUnaligned(as: UInt64.self))
+            let quotes = word ^ (ones &* 0x22)
+            let backslashes = word ^ (ones &* 0x5C)
+            var escaped = (word &- (ones &* 0x20)) & ~word
+            escaped |= (quotes &- ones) & ~quotes
+            escaped |= (backslashes &- ones) & ~backslashes
+            if escapeSlashes {
+                let slashes = word ^ (ones &* 0x2F)
+                escaped |= (slashes &- ones) & ~slashes
+            }
+            escaped &= ones &* 0x80
+            guard escaped == 0 else { return unsafe cursor - start + escaped.trailingZeroBitCount / 8 }
+            unsafe cursor += 8
+        }
+        while unsafe cursor < end {
+            let unit = unsafe cursor.pointee.bitPattern
+            guard unit >= 0x20, unit != 0x22, unit != 0x5C, unit != 0x2F || !escapeSlashes else { break }
+            unsafe cursor += 1
+        }
+        return unsafe cursor - start
     }
 
     @unsafe

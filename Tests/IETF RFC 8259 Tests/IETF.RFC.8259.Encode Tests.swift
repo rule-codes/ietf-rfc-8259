@@ -59,6 +59,23 @@ extension `IETF.RFC.8259.Encode Tests`.Test.Unit {
 
 extension `IETF.RFC.8259.Encode Tests`.Test.`Edge Case` {
 
+    @Test(arguments: [false, true], [false, true])
+    func `a character is escaped alike wherever it stands in a long text`(_ slashes: Bool, _ nonASCII: Bool) {
+        let options = IETF.RFC.`8259`.Encode.Options(escapeSlashes: slashes, escapeNonASCII: nonASCII)
+        let units = (0..<0x82).map { Character(Unicode.Scalar($0 as UInt8)) } + ["\u{7FF}", "\u{FFFF}", "\u{1F600}"]
+        for unit in units {
+            let alone = `IETF.RFC.8259.Encode Tests`.text(.string(String(unit)), options).dropFirst().dropLast()
+            for before in 0..<18 {
+                for after in [0, 1, 7, 8, 9] {
+                    let head = String(repeating: "a", count: before)
+                    let tail = String(repeating: "z", count: after)
+                    let text = `IETF.RFC.8259.Encode Tests`.text(.string(head + String(unit) + tail + String(unit)), options)
+                    #expect(text == "\"" + head + alone + tail + alone + "\"")
+                }
+            }
+        }
+    }
+
     @Test(.tags(.`section 7`, .`rule string`, .`rule char`, .`rule escape`))
     func `strings escape quotes, backslashes and controls but not slashes or non-ASCII`() {
         let value: IETF.RFC.`8259`.Value = .string("\"\\/\n\u{1}é</")
