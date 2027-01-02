@@ -51,8 +51,10 @@ extension IETF.RFC.`8259`.Encode {
         _ value: IETF.RFC.`8259`.Value,
         options: IETF.RFC.`8259`.Encode.Options = IETF.RFC.`8259`.Encode.Options()
     ) -> [Byte] {
-        let units: [UInt8] = encode(value, options: options)
-        return [Byte](bitPatterns: units)
+        var buffer: [Byte] = []
+        buffer.reserveCapacity(minimumCount(value, options: options))
+        encode(value, into: &buffer, options: options)
+        return buffer
     }
 
     @inlinable

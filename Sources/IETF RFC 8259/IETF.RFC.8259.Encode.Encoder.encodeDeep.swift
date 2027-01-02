@@ -1,9 +1,9 @@
-import ASCII
-import Cardinal
+public import ASCII
+public import Cardinal
 
 extension IETF.RFC.`8259`.Encode.Encoder {
 
-    @usableFromInline
+    @inlinable
     mutating func encodeDeep<Buffer: Swift.RangeReplaceableCollection>(
         _ value: IETF.RFC.`8259`.Value,
         into buffer: inout Buffer
@@ -49,7 +49,8 @@ extension IETF.RFC.`8259`.Encode.Encoder {
         }
     }
 
-    private mutating func open<Buffer: Swift.RangeReplaceableCollection>(
+    @inlinable
+    mutating func open<Buffer: Swift.RangeReplaceableCollection>(
         _ bracket: UInt8,
         into buffer: inout Buffer
     ) throws(IETF.RFC.`8259`.Encode.Error) where Buffer.Element == UInt8 {
@@ -60,7 +61,8 @@ extension IETF.RFC.`8259`.Encode.Encoder {
         depth += 1
     }
 
-    private func appendLine<Buffer: Swift.RangeReplaceableCollection>(
+    @inlinable
+    func appendLine<Buffer: Swift.RangeReplaceableCollection>(
         into buffer: inout Buffer
     ) where Buffer.Element == UInt8 {
         guard options.prettyPrint else { return }
