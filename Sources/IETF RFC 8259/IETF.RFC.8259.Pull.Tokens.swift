@@ -7,12 +7,12 @@ extension IETF.RFC.`8259`.Pull {
 extension IETF.RFC.`8259`.Pull.Tokens {
     public typealias Kind = IETF.RFC.`8259`.Token.Kind
     public typealias Error = IETF.RFC.`8259`.Error
-    public typealias Scratch = [UInt8]
+    public typealias Scratch = [Byte]
 }
 
 extension IETF.RFC.`8259`.Pull.Tokens {
     @inlinable
-    public static func initial() -> [UInt8] {
+    public static func initial() -> [Byte] {
         []
     }
 

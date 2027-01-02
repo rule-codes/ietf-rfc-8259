@@ -1,3 +1,4 @@
+import Byte
 import IETF_RFC_8259
 import Testing
 
@@ -35,6 +36,21 @@ extension `IETF.RFC.8259.Encode Tests`.Test.Unit {
     }
 
     @Test
+    func `what a buffer holds stays before what is written into it`() {
+        let value: IETF.RFC.`8259`.Value = ["b": [1, true, nil, -2.5], "a": "x\n\u{E9}/", "c": [:]]
+        let head = [Byte](utf8: ">")
+        let written = IETF.RFC.`8259`.Encode.encode(value)
+
+        var array = head
+        IETF.RFC.`8259`.Encode.encode(value, into: &array)
+        #expect(array == head + written)
+
+        var slice = (head + head)[1...]
+        IETF.RFC.`8259`.Encode.encode(value, into: &slice)
+        #expect(Array(slice) == head + written)
+    }
+
+    @Test
     func `sorting orders keys by their UTF-8 bytes`() {
         let value: IETF.RFC.`8259`.Value = ["é": 1, "Z": 2, "a": 3]
         #expect(`IETF.RFC.8259.Encode Tests`.text(value, .init(sortKeys: true)) == #"{"Z":2,"a":3,"é":1}"#)
@@ -63,8 +79,8 @@ extension `IETF.RFC.8259.Encode Tests`.Test.Unit {
 
     @Test(.tags(.`section 3`, .`rule value`, .`rule false`, .`rule null`, .`rule true`))
     func `each literal is written as itself`() {
-        #expect(IETF.RFC.`8259`.Encode.encode([nil, true, false]) == [UInt8]("[null,true,false]".utf8))
-        #expect(IETF.RFC.`8259`.Encode.encode(false) == [UInt8]("false".utf8))
+        #expect(IETF.RFC.`8259`.Encode.encode([nil, true, false]) == [Byte](utf8: "[null,true,false]"))
+        #expect(IETF.RFC.`8259`.Encode.encode(false) == [Byte](utf8: "false"))
     }
 
     @Test(arguments: ["  ", "    ", "\t", "\t\t"])
@@ -88,7 +104,7 @@ extension `IETF.RFC.8259.Encode Tests`.Test.Unit {
     @Test
     func `an object past the depth of an encoder is refused`() {
         var encoder = IETF.RFC.`8259`.Encode.Encoder(options: .init(), maxDepth: 1)
-        var buffer: [UInt8] = []
+        var buffer: [Byte] = []
         #expect(throws: IETF.RFC.`8259`.Encode.Error.depthExceeded(maxDepth: 1)) {
             try encoder.encode(["a": ["b": 1]], into: &buffer)
         }
@@ -96,7 +112,7 @@ extension `IETF.RFC.8259.Encode Tests`.Test.Unit {
 
     @Test
     func `encoding into a buffer appends to what it holds`() {
-        var buffer = [UInt8]("data: ".utf8)
+        var buffer = [Byte](utf8: "data: ")
         IETF.RFC.`8259`.Encode.encode(["a": 1.5], into: &buffer)
         #expect(String(decoding: buffer, as: UTF8.self) == #"data: {"a":1.5}"#)
     }
@@ -107,7 +123,7 @@ extension `IETF.RFC.8259.Encode Tests`.Test.`Edge Case` {
     @Test
     func `a value nested past the maximum depth is refused by name`() {
         var encoder = IETF.RFC.`8259`.Encode.Encoder(options: .init(), maxDepth: 1)
-        var buffer: [UInt8] = []
+        var buffer: [Byte] = []
         let error = #expect(throws: IETF.RFC.`8259`.Encode.Error.self) { try encoder.encode([[[1]]], into: &buffer) }
         #expect(error?.description == "JSON encoding exceeded maximum depth of 1")
     }
@@ -116,7 +132,7 @@ extension `IETF.RFC.8259.Encode Tests`.Test.`Edge Case` {
     func `the encoder writes as many levels as its limit and refuses one more`(limit: Int) throws {
         let levels = try Cardinal(limit)
         var encoder = IETF.RFC.`8259`.Encode.Encoder(options: .init(), maxDepth: levels)
-        var buffer: [UInt8] = []
+        var buffer: [Byte] = []
         try encoder.encode(Self.nested(limit), into: &buffer)
 
         #expect(throws: IETF.RFC.`8259`.Encode.Error.depthExceeded(maxDepth: levels)) {
@@ -142,7 +158,7 @@ extension `IETF.RFC.8259.Encode Tests`.Test.`Edge Case` {
         let closing = String(repeating: "]}", count: 750)
         #expect(`IETF.RFC.8259.Encode Tests`.text(value) == opening + "1" + closing)
 
-        var buffer: [UInt8] = []
+        var buffer: [Byte] = []
         IETF.RFC.`8259`.Encode.encode(value, into: &buffer)
         #expect(String(decoding: buffer, as: UTF8.self) == opening + "1" + closing)
 
@@ -188,8 +204,8 @@ extension `IETF.RFC.8259.Encode Tests`.Test.`Edge Case` {
                 escapeNonASCII: bits & 8 != 0
             )
             let bytes = IETF.RFC.`8259`.Encode.encode(value, options: options)
-            #expect(bytes.first == 0x5B)
-            #expect(try IETF.RFC.`8259`.Decode.parse(bytes.map(Byte.init(bitPattern:))) == value)
+            #expect(bytes.first == ASCII.Code.leftBracket.byte)
+            #expect(try IETF.RFC.`8259`.Decode.parse(bytes) == value)
         }
     }
 }

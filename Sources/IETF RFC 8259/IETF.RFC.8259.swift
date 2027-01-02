@@ -1,3 +1,5 @@
+import ASCII
+import Byte
 public import IETF_RFC
 
 extension IETF.RFC {
@@ -17,28 +19,28 @@ extension IETF.RFC.`8259` {
     }
 
     static func quoted(_ string: String) -> String {
-        var result: [UInt8] = [UInt8(ascii: "\"")]
+        var result: [Byte] = [ASCII.Code.quotationMark.byte]
         for byte in string.utf8 {
             switch byte {
-            case UInt8(ascii: "\""): result += #"\""#.utf8
-            case UInt8(ascii: "\\"): result += #"\\"#.utf8
-            case 0x08: result += #"\b"#.utf8
-            case 0x0C: result += #"\f"#.utf8
-            case UInt8(ascii: "\n"): result += #"\n"#.utf8
-            case UInt8(ascii: "\r"): result += #"\r"#.utf8
-            case UInt8(ascii: "\t"): result += #"\t"#.utf8
+            case UInt8(ascii: "\""): result.append(utf8: #"\""#)
+            case UInt8(ascii: "\\"): result.append(utf8: #"\\"#)
+            case 0x08: result.append(utf8: #"\b"#)
+            case 0x0C: result.append(utf8: #"\f"#)
+            case UInt8(ascii: "\n"): result.append(utf8: #"\n"#)
+            case UInt8(ascii: "\r"): result.append(utf8: #"\r"#)
+            case UInt8(ascii: "\t"): result.append(utf8: #"\t"#)
 
             case 0x00...0x1F:
                 let hex = String(byte, radix: 16, uppercase: true)
-                result += #"\u"#.utf8
-                result += Swift.Array(repeating: UInt8(ascii: "0"), count: 4 - hex.utf8.count)
-                result += hex.utf8
+                result.append(utf8: #"\u"#)
+                result += Swift.Array(repeating: ASCII.Code.`0`.byte, count: 4 - hex.utf8.count)
+                result.append(utf8: hex)
 
             default:
-                result.append(byte)
+                result.append(Byte(bitPattern: byte))
             }
         }
-        result.append(UInt8(ascii: "\""))
+        result.append(ASCII.Code.quotationMark.byte)
         return String(decoding: result, as: UTF8.self)
     }
 }

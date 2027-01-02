@@ -7,7 +7,7 @@
         @Test
         func `JSON encoding into a buffer and object literals`() throws {
             let value: IETF.RFC.`8259`.Value = .bool(true)
-            var buffer: [UInt8] = []
+            var buffer: [Byte] = []
             buffer.reserveCapacity(64)
             var encoder = IETF.RFC.`8259`.Encode.Encoder(options: IETF.RFC.`8259`.Encode.Options())
             Self.record("IETF.RFC.`8259`.Encode.encode(_:into:options:)", expected: 0) {

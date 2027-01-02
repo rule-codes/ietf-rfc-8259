@@ -23,8 +23,8 @@ extension IETF.RFC.`8259`.Encode {
     public static func encode(
         _ value: IETF.RFC.`8259`.Value,
         options: IETF.RFC.`8259`.Encode.Options = IETF.RFC.`8259`.Encode.Options()
-    ) -> [UInt8] {
-        var buffer: [UInt8] = []
+    ) -> [Byte] {
+        var buffer: [Byte] = []
         buffer.reserveCapacity(minimumCount(value, options: options))
         var encoder = Encoder(options: options, maxDepth: .max)
         do throws(IETF.RFC.`8259`.Encode.Error) {
@@ -38,33 +38,11 @@ extension IETF.RFC.`8259`.Encode {
         _ value: IETF.RFC.`8259`.Value,
         into buffer: inout Buffer,
         options: IETF.RFC.`8259`.Encode.Options = IETF.RFC.`8259`.Encode.Options()
-    ) where Buffer.Element == UInt8 {
+    ) where Buffer.Element == Byte {
         var encoder = Encoder(options: options, maxDepth: .max)
         do throws(IETF.RFC.`8259`.Encode.Error) {
             try encoder.encode(value, into: &buffer)
         } catch {}
-    }
-
-    @_disfavoredOverload
-    @inlinable
-    public static func encode(
-        _ value: IETF.RFC.`8259`.Value,
-        options: IETF.RFC.`8259`.Encode.Options = IETF.RFC.`8259`.Encode.Options()
-    ) -> [Byte] {
-        let units: [UInt8] = encode(value, options: options)
-        return [Byte](bitPatterns: units)
-    }
-
-    @inlinable
-    public static func encode<Buffer: Swift.RangeReplaceableCollection>(
-        _ value: IETF.RFC.`8259`.Value,
-        into buffer: inout Buffer,
-        options: IETF.RFC.`8259`.Encode.Options = IETF.RFC.`8259`.Encode.Options()
-    ) where Buffer.Element == Byte {
-        var bytes = Bytes(Buffer())
-        swap(&bytes.storage, &buffer)
-        encode(value, into: &bytes, options: options)
-        swap(&bytes.storage, &buffer)
     }
 }
 
