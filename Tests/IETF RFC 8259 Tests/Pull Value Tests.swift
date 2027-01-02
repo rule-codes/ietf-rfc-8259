@@ -5,7 +5,7 @@ import Testing
 @testable import IETF_RFC_8259
 
 private func string(_ text: String) -> Result<String, IETF.RFC.`8259`.Error> {
-    let bytes = Array(text.utf8).map(Byte.init(bitPattern:))
+    let bytes = [Byte](utf8: text)
     let span = bytes.span
     var scanner = Lexer.Scanner(span)
     var scratch: [UInt8] = []
@@ -17,7 +17,7 @@ private func string(_ text: String) -> Result<String, IETF.RFC.`8259`.Error> {
 }
 
 private func number(_ text: String) -> Result<IETF.RFC.`8259`.Number, IETF.RFC.`8259`.Error> {
-    let bytes = Array(text.utf8).map(Byte.init(bitPattern:))
+    let bytes = [Byte](utf8: text)
     let span = bytes.span
     var scanner = Lexer.Scanner(span)
     do throws(IETF.RFC.`8259`.Error) {
@@ -82,7 +82,7 @@ extension IETF.RFC.`8259`.Pull.Tokens.Test.Unit {
     }
 
     static func skip(_ text: String) throws(IETF.RFC.`8259`.Error) {
-        let bytes = Array(text.utf8).map(Byte.init(bitPattern:))
+        let bytes = [Byte](utf8: text)
         let span = bytes.span
         var scanner = Lexer.Scanner(span)
         try IETF.RFC.`8259`.Pull.Tokens.skipString(scanner: &scanner)
@@ -111,7 +111,7 @@ extension IETF.RFC.`8259`.Pull.Tokens.Test.Unit {
 
     @Test(arguments: ["", "1a", "1.5", "+1"])
     func `text that is no whole number has no integer value`(_ text: String) {
-        let bytes = Array(text.utf8).map(Byte.init(bitPattern:))
+        let bytes = [Byte](utf8: text)
         #expect(_lexInteger(bytes.span) == nil)
         #expect(text.isEmpty || _lexUnsigned(bytes.span) == nil)
     }

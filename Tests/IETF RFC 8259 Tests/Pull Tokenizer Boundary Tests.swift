@@ -27,16 +27,16 @@ private func drive(_ span: borrowing Swift::Span<Byte>, limit: Cardinal) -> Resu
 
 private func place(_ span: borrowing Swift::Span<Byte>, at offset: UInt) -> String {
     let scanner = Lexer.Scanner(span)
-    return IETF.RFC.`8259`.Pull.Tokens.position(at: Text.Position(Ordinal(offset)), scanner: scanner).description
+    return IETF.RFC.`8259`.Pull.Tokens.position(at: Text.Position(offset), scanner: scanner).description
 }
 
 private func placed(_ text: String, at offset: UInt) -> String {
-    let bytes = Array(text.utf8).map(Byte.init(bitPattern:))
+    let bytes = [Byte](utf8: text)
     return place(bytes.span, at: offset)
 }
 
 private func tokens(_ text: String, limit: Cardinal = 64) -> Result<[String], IETF.RFC.`8259`.Error> {
-    let bytes = Array(text.utf8).map(Byte.init(bitPattern:))
+    let bytes = [Byte](utf8: text)
     return drive(bytes.span, limit: limit)
 }
 
@@ -100,12 +100,12 @@ extension IETF.RFC.`8259`.Pull.Tokens.Test.`Edge Case` {
 }
 
 private func tokens(octets: [UInt8]) -> Result<[String], IETF.RFC.`8259`.Error> {
-    let bytes = octets.map(Byte.init(bitPattern:))
+    let bytes = [Byte](bitPatterns: octets)
     return drive(bytes.span, limit: 64)
 }
 
 private func skipped(octets: [UInt8]) -> Result<Void, IETF.RFC.`8259`.Error> {
-    let bytes = octets.map(Byte.init(bitPattern:))
+    let bytes = [Byte](bitPatterns: octets)
     return skipped(bytes.span)
 }
 
@@ -121,7 +121,7 @@ private func skipped(_ span: borrowing Swift::Span<Byte>) -> Result<Void, IETF.R
 }
 
 private func lexedString(octets: [UInt8]) -> Result<String, IETF.RFC.`8259`.Error> {
-    let bytes = octets.map(Byte.init(bitPattern:))
+    let bytes = [Byte](bitPatterns: octets)
     return lexedString(bytes.span)
 }
 
@@ -136,7 +136,7 @@ private func lexedString(_ span: borrowing Swift::Span<Byte>) -> Result<String, 
 }
 
 private func lexedNumber(octets: [UInt8]) -> Result<IETF.RFC.`8259`.Number, IETF.RFC.`8259`.Error> {
-    let bytes = octets.map(Byte.init(bitPattern:))
+    let bytes = [Byte](bitPatterns: octets)
     return lexedNumber(bytes.span)
 }
 
@@ -150,7 +150,7 @@ private func lexedNumber(_ span: borrowing Swift::Span<Byte>) -> Result<IETF.RFC
 }
 
 private func skipping(_ text: String, depth: Cardinal, limit: Cardinal) -> String {
-    let bytes = Array(text.utf8).map(Byte.init(bitPattern:))
+    let bytes = [Byte](utf8: text)
     return skipping(bytes.span, depth: depth, limit: limit)
 }
 

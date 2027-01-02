@@ -51,7 +51,7 @@ extension `RFC 8259 UTF-8 Tests`.Test {
         ] as [([UInt8], Int, UInt8)]
     )
     func `bytes of a string that are not UTF-8 are refused at the first wrong one`(_ octets: [UInt8], _ offset: Int, _ wrong: UInt8) {
-        let bytes = octets.map(Byte.init(bitPattern:))
+        let bytes = [Byte](bitPatterns: octets)
         let parsed = `RFC 8259 UTF-8 Tests`.refusal { () throws(IETF.RFC.`8259`.Error) in
             _ = try IETF.RFC.`8259`.Decode.parse(bytes)
         }

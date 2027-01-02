@@ -53,7 +53,7 @@ extension `IETF.RFC.8259.Error Tests`.Test {
     )
     func `an error is described with its line and column`(_ octets: [UInt8], _ text: String) {
         let error = #expect(throws: IETF.RFC.`8259`.Error.self) {
-            try IETF.RFC.`8259`.Decode.parse(octets.map(Byte.init(bitPattern:)))
+            try IETF.RFC.`8259`.Decode.parse([Byte](bitPatterns: octets))
         }
         #expect(error?.description == text)
     }
