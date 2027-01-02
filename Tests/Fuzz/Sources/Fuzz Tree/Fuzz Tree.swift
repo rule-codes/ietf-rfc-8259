@@ -45,7 +45,7 @@ private func members(of bytes: [Byte]) -> IETF.RFC.`8259`.Object?? {
 }
 
 private func written(_ value: IETF.RFC.`8259`.Value, _ options: IETF.RFC.`8259`.Encode.Options) -> [Byte] {
-    IETF.RFC.`8259`.Encode.encode(value, options: options).map(Byte.init(bitPattern:))
+    IETF.RFC.`8259`.Encode.encode(value, options: options)
 }
 
 private func check(_ value: IETF.RFC.`8259`.Value) {
