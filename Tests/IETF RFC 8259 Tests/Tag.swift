@@ -3,6 +3,7 @@ import Testing
 extension Tag {
     @Tag static var `section 1`: Self
     @Tag static var `section 2`: Self
+    @Tag static var `rule JSON-text`: Self
     @Tag static var `rule begin-array`: Self
     @Tag static var `rule begin-object`: Self
     @Tag static var `rule end-array`: Self
@@ -17,6 +18,7 @@ extension Tag {
     @Tag static var `rule true`: Self
     @Tag static var `section 4`: Self
     @Tag static var `rule object`: Self
+    @Tag static var `rule member`: Self
     @Tag static var `section 5`: Self
     @Tag static var `rule array`: Self
     @Tag static var `section 6`: Self

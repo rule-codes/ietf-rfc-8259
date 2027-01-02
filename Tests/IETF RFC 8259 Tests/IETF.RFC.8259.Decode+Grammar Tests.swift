@@ -11,7 +11,20 @@ private func parse(_ text: String) throws(IETF.RFC.`8259`.Error) -> Value {
 struct `IETF.RFC.8259.Decode+Grammar Tests` {
 
     @Test(
-        .tags(.`section 2`, .`rule begin-array`, .`rule begin-object`, .`rule end-array`, .`rule end-object`, .`rule name-separator`, .`rule value-separator`, .`rule ws`, .`rule object`, .`section 9`)
+        .tags(
+            .`section 2`,
+            .`rule JSON-text`,
+            .`rule begin-array`,
+            .`rule begin-object`,
+            .`rule end-array`,
+            .`rule end-object`,
+            .`rule name-separator`,
+            .`rule value-separator`,
+            .`rule ws`,
+            .`rule object`,
+            .`rule member`,
+            .`section 9`
+        )
     )
     func `tab, line feed and carriage return are whitespace around each token`() throws {
         let spaced = "\t\n\r [\t\n\r {\t\n\r \"a\"\t\n\r :\t\n\r 1\t\n\r }\t\n\r ,\t\n\r null\t\n\r ]\t\n\r "
@@ -214,6 +227,7 @@ struct `IETF.RFC.8259.Decode+Grammar Tests` {
             .`rule value-separator`,
             .`section 4`,
             .`rule object`,
+            .`rule member`,
             .`section 5`,
             .`rule array`
         ),
