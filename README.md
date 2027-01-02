@@ -1,5 +1,7 @@
 # ietf-rfc-8259
 
+An independent implementation of IETF RFC 8259. Not affiliated with, endorsed by or certified by the IETF.
+
 Use this package when you need JSON values as Swift data, want to read or write JSON text, or need a low-level tokenizer that checks JSON text against the RFC 8259 grammar as it scans.
 
 Class: standard.
