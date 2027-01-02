@@ -112,7 +112,7 @@ extension IETF.RFC.`8259`.Encode.Encoder {
     }
 
     @unsafe
-    @usableFromInline
+    @inlinable
     func _escapeUTF8<Buffer: Swift.RangeReplaceableCollection>(
         _ utf8: UnsafeBufferPointer<Byte>,
         escapeSlashes: Bool,
@@ -200,7 +200,7 @@ extension IETF.RFC.`8259`.Encode.Encoder {
     }
 
     @unsafe
-    @usableFromInline
+    @inlinable
     func _appendSafe<Buffer: Swift.RangeReplaceableCollection>(
         from mark: UnsafePointer<Byte>,
         to cursor: UnsafePointer<Byte>,
